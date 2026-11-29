@@ -237,6 +237,7 @@ export default function ServerVideoPlayer({ src, title, animeId, startAt = 0, on
           { id: "anikoto", label: "MegaPlay · Anikoto" },
           { id: "videasy", label: "Videasy · Alternate" },
           { id: "vidrift", label: "Vidrift · 2nd Alternate" },
+          { id: "zplayer", label: "Z-Player · Last" },
         ].map((item) => (
           <button key={item.id} type="button" aria-pressed={server === item.id} onClick={() => switchServer(item.id)} className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${server === item.id ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground hover:border-primary/60 hover:text-primary"}`}>{item.label}</button>
         ))}
@@ -247,7 +248,9 @@ export default function ServerVideoPlayer({ src, title, animeId, startAt = 0, on
           ? <AnikotoBackup key={src} title={title} season={source.season} episode={source.episode} tmdbId={source.tmdbId} onProgress={rememberProgress} onEpisodeChange={onEpisodeChange} />
           : server === "videasy"
             ? <VideasyPanel source={videasySource} title={title} />
-            : <VidriftPanel source={videasySource} title={title} animeId={animeId} startAt={resume?.src === src ? resume.position : startAt} onProgress={rememberProgress} onEpisodeChange={onEpisodeChange} />}
+            : server === "vidrift"
+              ? <VidriftPanel source={videasySource} title={title} animeId={animeId} startAt={resume?.src === src ? resume.position : startAt} onProgress={rememberProgress} onEpisodeChange={onEpisodeChange} />
+              : <section className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground" aria-label="Z-Player"><p className="font-semibold text-foreground">Z-Player selected</p><p className="mt-2">This server slot is ready for a verified, authorized video source to be configured.</p></section>}
     </div>
   );
 }
