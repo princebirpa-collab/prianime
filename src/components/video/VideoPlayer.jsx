@@ -75,7 +75,21 @@ export default function VideoPlayer({ src, poster, subtitles, title, startAt = 0
 
   const vidstuck = parseVidstuckUrl(src);
   if (vidstuck) {
-    return <ServerVideoPlayer key={`${vidstuck.mediaType}:${vidstuck.tmdbId}`} src={src} title={title} startAt={startAt} onProgress={onProgress} />;
+    const halo = ambient ? `0 0 ${ambientIntensity}px rgba(48,160,150,${ambientIntensity/250}), 0 0 ${ambientIntensity*1.7}px rgba(24,105,120,${ambientIntensity/450})` : "none";
+    return (
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-border/70 bg-card/50 p-3">
+          <div className="flex items-center gap-2"><span className="text-xs font-semibold tracking-wide">AMBIENT LIGHTING</span><span className="text-[10px] text-muted-foreground">PLAYER GLOW</span></div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" aria-pressed={ambient} onClick={() => setAmbient(v => !v)} className="border border-border px-3 py-2 text-xs font-semibold hover:border-primary/60">{ambient ? "LIGHT ON" : "LIGHT OFF"}</button>
+            {ambient && <label className="flex items-center gap-2 text-xs text-muted-foreground">Intensity <input aria-label="Ambient lighting intensity" type="range" min="15" max="90" step="5" value={ambientIntensity} onChange={e => setAmbientIntensity(Number(e.target.value))} className="w-28 accent-teal-400" /><span className="w-8 tabular-nums">{ambientIntensity}%</span></label>}
+          </div>
+        </div>
+        <div className="rounded-xl bg-black transition-shadow duration-300" style={{boxShadow:halo}}>
+          <ServerVideoPlayer key={`${vidstuck.mediaType}:${vidstuck.tmdbId}`} src={src} title={title} startAt={startAt} onProgress={onProgress} />
+        </div>
+      </section>
+    );
   }
 
   // An ordinary webpage URL (HTML, not a media file) can never play in a <video>
