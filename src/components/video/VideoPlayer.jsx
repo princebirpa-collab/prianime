@@ -19,6 +19,8 @@ export default function VideoPlayer({ src, poster, subtitles, title, startAt = 0
 
   const [failed, setFailed] = useState(false);
   const [buffering, setBuffering] = useState(false);
+  const [ambient, setAmbient] = useState(true);
+  const [ambientIntensity, setAmbientIntensity] = useState(55);
 
   useEffect(() => {
     setFailed(false);
@@ -101,7 +103,11 @@ export default function VideoPlayer({ src, poster, subtitles, title, startAt = 0
   }
 
   return (
-    <div ref={shellRef} className="group relative aspect-video w-full overflow-hidden rounded-2xl bg-black">
+    <div ref={shellRef} className="group relative aspect-video w-full overflow-hidden rounded-2xl bg-black shadow-[0_18px_60px_rgba(0,0,0,.45)]" style={{ boxShadow: ambient ? `0 0 ${ambientIntensity}px rgba(48,160,150,${ambientIntensity/250}), 0 0 ${ambientIntensity*1.7}px rgba(24,105,120,${ambientIntensity/450})` : undefined }}>
+      {ambient && <div aria-hidden="true" className="pointer-events-none absolute -inset-[15%] z-0 blur-3xl" style={{ background: `radial-gradient(ellipse at center, rgba(32,125,130,${ambientIntensity/220}) 0%, rgba(20,70,90,${ambientIntensity/330}) 45%, transparent 75%)` }} />}
+      <div className="absolute right-3 top-3 z-20 flex items-center gap-2 border border-white/15 bg-black/55 px-2 py-1.5 backdrop-blur-sm">
+        <span className="text-[9px] uppercase tracking-[.16em] text-white/60">Ambient</span><button type="button" onClick={() => setAmbient(v => !v)} aria-pressed={ambient} className="text-[10px] text-white/80">{ambient ? "ON" : "OFF"}</button>{ambient && <input aria-label="Ambient intensity" type="range" min="15" max="90" value={ambientIntensity} onChange={e => setAmbientIntensity(Number(e.target.value))} className="w-16 accent-teal-400" />}
+      </div>
       <video
         ref={videoRef}
         src={src}
