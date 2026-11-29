@@ -51,6 +51,26 @@ export default function AnimeDetail() {
     };
   }, [item]);
 
+  useEffect(() => {
+    if (!item) return;
+    const script = document.createElement("script");
+    script.type = "application/ld+json";
+    script.dataset.prAnimeSchema = "true";
+    script.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "TVSeries",
+      name: item.display,
+      alternateName: item.titleRomaji || undefined,
+      description: item.description || undefined,
+      image: item.cover || undefined,
+      numberOfEpisodes: item.episodes || undefined,
+      datePublished: item.startDate?.year ? String(item.startDate.year) : undefined,
+      url: "https://pri-ani-anime.vercel.app/anime/" + encodeURIComponent(item.id)
+    });
+    document.head.appendChild(script);
+    return () => script.remove();
+  }, [item]);
+
   if (loading) {
     return (
       <div className="grid min-h-[60vh] place-items-center">

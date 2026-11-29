@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /watch
+Disallow: /admin
+Disallow: /settings
+Disallow: /library
+Disallow: /api/
+
+Sitemap: https://pri-ani-anime.vercel.app/sitemap.xml
