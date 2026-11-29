@@ -4,7 +4,7 @@ import IntroDetailsShowcase from "@/components/IntroDetailsShowcase";
 import { Volume2, VolumeX, UserRound, ArrowRight, Sparkles } from "lucide-react";
 
 const KEY = "prianime-intro-completed:v4";
-const BASE = (import.meta.env.VITE_R2_PUBLIC_BASE_URL || "").replace(/\\/+$/, "");
+const BASE = (import.meta.env.VITE_R2_PUBLIC_BASE_URL || "").replace(/\/+$/, "");
 const asset = (name) => BASE ? `${BASE}/${name}` : `/${name}`;
 function seen() { try { return localStorage.getItem(KEY) === "1"; } catch { return false; } }
 
