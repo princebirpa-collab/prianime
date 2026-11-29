@@ -26,3 +26,10 @@
 - Never embed API keys or secrets in client code or committed files.
 - No unsupported streaming sources or scraping. Source catalog and player features must respect licensing.
 - Before release: lint, build, route tests, API tests, accessibility checks, and preview deployment verification.
+
+
+## Changes added in the current pass (preview branch only)
+- Intro is limited to the homepage, skips for deep links, uses a muted video, respects reduced-motion, and has basic dialog keyboard focus/Escape handling. User choice remains stored in the existing localStorage key.
+- SPA route metadata updates title, description, canonical, and Open Graph tags. Note: this does not replace SSR/prerender metadata for crawler support.
+- Anime detail pages inject a TVSeries JSON-LD script from the loaded title metadata.
+- Still pending: analytics 405, undefined Appwrite app ID paths, API response security review, backend secrets audit, batched AniList request, CDN headers, font hosting, responsive image work, defer history/community, calendar/reminders, official-source badge verification, accessibility audit, route and Lighthouse tests. No score or trace is claimed without a measured run.
