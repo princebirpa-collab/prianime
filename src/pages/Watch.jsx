@@ -94,7 +94,8 @@ export default function Watch() {
     <div className="mx-auto w-full max-w-[1600px] px-4 py-8 sm:px-6 lg:px-10">
       <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
         <div className="min-w-0">
-          <VideoPlayer
+          <div className="ambient-wrap" style={{ "--ambient-img": `url(${video.thumbnail_url || ""})` }}>
+            <VideoPlayer
             src={video.video_url}
             title={video.title}
             poster={video.thumbnail_url}
@@ -102,6 +103,7 @@ export default function Watch() {
             startAt={startAt}
             onProgress={handleProgress}
           />
+          </div>
 
           <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-2xl">

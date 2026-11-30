@@ -1,10 +1,17 @@
-/* src/styles/ambient.css */
-.ambient-wrap { position: relative; isolation: isolate; border-radius: 1.25rem; }
+/* Cinematic cover-derived glow around the screening player */
+.ambient-wrap { position: relative; isolation: isolate; border-radius: 1.25rem; z-index: 0; }
 .ambient-wrap::before {
-  content: ""; position: absolute; inset: -3rem; z-index: -1; border-radius: 2.5rem;
+  content: ""; position: absolute; inset: -2rem; z-index: -1; border-radius: 2.5rem;
   background-image: var(--ambient-img); background-size: cover; background-position: center;
-  filter: blur(64px) saturate(1.8); transform: scale(1.15); opacity: 0.55;
+  filter: blur(58px) saturate(1.65); transform: scale(1.04); opacity: .48;
   transition: opacity 500ms ease; pointer-events: none;
 }
-.ambient-wrap:focus-within::before, .ambient-wrap:hover::before { opacity: .72; }
+.ambient-wrap::after {
+  content: ""; position: absolute; inset: -1.4rem; z-index: -1; border-radius: 2rem; pointer-events: none;
+  background: radial-gradient(ellipse at 15% 50%, rgba(255,125,55,.22), transparent 48%),
+    radial-gradient(ellipse at 85% 20%, rgba(80,145,255,.2), transparent 52%),
+    radial-gradient(ellipse at 70% 85%, rgba(165,90,255,.16), transparent 52%);
+  filter: blur(26px); opacity: .85;
+}
+.ambient-wrap:focus-within::before, .ambient-wrap:hover::before { opacity: .66; }
 @media (prefers-reduced-motion: reduce) { .ambient-wrap::before { transition: none; } }
