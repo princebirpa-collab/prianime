@@ -1,0 +1,10 @@
+/* src/styles/ambient.css */
+.ambient-wrap { position: relative; isolation: isolate; border-radius: 1.25rem; }
+.ambient-wrap::before {
+  content: ""; position: absolute; inset: -3rem; z-index: -1; border-radius: 2.5rem;
+  background-image: var(--ambient-img); background-size: cover; background-position: center;
+  filter: blur(64px) saturate(1.8); transform: scale(1.15); opacity: 0.55;
+  transition: opacity 500ms ease; pointer-events: none;
+}
+.ambient-wrap:focus-within::before, .ambient-wrap:hover::before { opacity: .72; }
+@media (prefers-reduced-motion: reduce) { .ambient-wrap::before { transition: none; } }
