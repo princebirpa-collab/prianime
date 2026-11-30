@@ -6,7 +6,8 @@ import VideoPlayer from "@/components/video/VideoPlayer";
 import EmptyState from "@/components/common/EmptyState";
 import ReportDialog from "@/components/common/ReportDialog";
 import { saveProgress, listProgress } from "@/lib/library";
-import { formatClock, relativeDate } from "@/lib/format";\nimport "@/styles/ambient.css";
+import { formatClock, relativeDate } from "@/lib/format";
+import "@/styles/ambient.css";
 
 export default function Watch() {
   const { id } = useParams();
