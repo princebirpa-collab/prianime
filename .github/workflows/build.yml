@@ -1,15 +1,17 @@
-name: Verify PRI-ANIME build
+name: Verify PRI-ANIME quality
 
 on:
   push:
-    branches: [main]
+    branches: [main, staging]
+  pull_request:
+    branches: [main, staging]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  quality:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,5 +20,7 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
       - name: Build production bundle
         run: npm run build
