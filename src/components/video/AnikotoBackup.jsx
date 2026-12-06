@@ -202,7 +202,25 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
             setSelectedId(idOf(match));
             setQuery(titleOf(match));
           } else {
-            setError(`"${title}" is not in the backup catalogue. AniList can identify the title, but it cannot provide AniKoto episode IDs or playable embeds.`);
+            // MegaPlay supports AniList-ID episode routes independently of
+            // AniKoto catalogue IDs. Only use an exact title match; never
+            // reinterpret an AniList ID as an AniKoto series ID.
+            const wanted = new Set([...aliases, title].map(normalizeTitle).filter(Boolean));
+            const aniListMatch = catalogueTitles.find((item) =>
+              item.id && item.titles.some((name) => wanted.has(normalizeTitle(name)))
+            );
+            if (aniListMatch?.id && Number.isInteger(Number(aniListMatch.episodes)) && Number(aniListMatch.episodes) > 0) {
+              setSeriesData({
+                anime: { title: aniListMatch.titles[0] || title },
+                episodes: Array.from({ length: Math.min(Number(aniListMatch.episodes), 500) }, (_, index) => ({ number: index + 1 })),
+                source: "anilist-id",
+              });
+              setSelectedId(`anilist:${aniListMatch.id}`);
+              setLanguage("sub");
+              setQuery(title);
+            } else {
+              setError(`"${title}" was identified by AniList, but no exact AniKoto or AniList-ID playback mapping is available yet.`);
+            }
           }
         }
       } catch (err) {
@@ -247,8 +265,13 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
     return items.filter((item) => !needle || normalizeTitle(titleOf(item)).includes(needle));
   }, [items, query]);
   const selectedEpisode = episodes[Number(episodeIndex)] || null;
+  const episodeNo = selectedEpisode ? episodeNumber(selectedEpisode, Number(episodeIndex)) : Number(episode);
   const embeds = episodeEmbeds(selectedEpisode);
-  const activeEmbed = embeds[language] || "";
+  const aniListId = selectedId.startsWith("anilist:") ? selectedId.slice("anilist:".length) : "";
+  const aniListLanguage = language === "hindi" ? "dub" : language;
+  const activeEmbed = embeds[language] || (aniListId && /^\d+$/.test(aniListId)
+    ? `https://megaplay.buzz/stream/ani/${aniListId}/${episodeNo}/${aniListLanguage}`
+    : "");
   const activeLanguage = language;
 
   // Prefer a verified Hindi track, then fall back to an available provider
@@ -259,8 +282,6 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
     if (fallback) setLanguage(fallback);
   }, [embeds.hindi, embeds.dub, embeds.sub, language]);
   const selectedTitle = seriesData?.anime?.title || seriesData?.anime?.name || titleOf(items.find((item) => idOf(item) === selectedId) || {});
-  const episodeNo = selectedEpisode ? episodeNumber(selectedEpisode, Number(episodeIndex)) : Number(episode);
-
   useEffect(() => {
     const onMessage = (event) => {
       if (event.origin !== "https://megaplay.buzz" && event.origin !== "https://www.megaplay.buzz") return;
