@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Search, X, Play, Languages, ExternalLink, Maximize2 } from "lucide-react";
+import { Loader2, Search, X, Play, Languages, Maximize2, RotateCcw } from "lucide-react";
 import { Link } from "react-router-dom";
 import AnikotoSafeEmbedIframe from "@/components/video/AnikotoSafeEmbedIframe";
 import { resolveMegaPlayUrl } from "@/lib/megaplay";
@@ -133,6 +133,7 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
   const [error, setError] = useState("");
   const [seriesBusy, setSeriesBusy] = useState(false);
   const [seriesError, setSeriesError] = useState("");
+  const [failedEmbedUrls, setFailedEmbedUrls] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -202,25 +203,7 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
             setSelectedId(idOf(match));
             setQuery(titleOf(match));
           } else {
-            // MegaPlay supports AniList-ID episode routes independently of
-            // AniKoto catalogue IDs. Only use an exact title match; never
-            // reinterpret an AniList ID as an AniKoto series ID.
-            const wanted = new Set([...aliases, title].map(normalizeTitle).filter(Boolean));
-            const aniListMatch = catalogueTitles.find((item) =>
-              item.id && item.titles.some((name) => wanted.has(normalizeTitle(name)))
-            );
-            if (aniListMatch?.id && Number.isInteger(Number(aniListMatch.episodes)) && Number(aniListMatch.episodes) > 0) {
-              setSeriesData({
-                anime: { title: aniListMatch.titles[0] || title },
-                episodes: Array.from({ length: Math.min(Number(aniListMatch.episodes), 500) }, (_, index) => ({ number: index + 1 })),
-                source: "anilist-id",
-              });
-              setSelectedId(`anilist:${aniListMatch.id}`);
-              setLanguage("sub");
-              setQuery(title);
-            } else {
-              setError(`"${title}" was identified by AniList, but no exact AniKoto or AniList-ID playback mapping is available yet.`);
-            }
+            setError(`"${title}" is not available in the AniKoto playback catalogue yet. AniList can confirm the anime title, but it does not provide a verified provider episode ID or playable embed for this backup.`);
           }
         }
       } catch (err) {
@@ -234,7 +217,7 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
 
   useEffect(() => {
     if (!selectedId) { setSeriesData(null); return; }
-    if (selectedId.startsWith("anilist:")) return;
+
     let cancelled = false;
     setSeriesBusy(true); setSeriesError(""); setSeriesData(null);
     fetch(`/api/anikoto?action=series&id=${encodeURIComponent(selectedId)}`, { signal: AbortSignal.timeout(10000) })
@@ -267,20 +250,31 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
   const selectedEpisode = episodes[Number(episodeIndex)] || null;
   const episodeNo = selectedEpisode ? episodeNumber(selectedEpisode, Number(episodeIndex)) : Number(episode);
   const embeds = episodeEmbeds(selectedEpisode);
-  const aniListId = selectedId.startsWith("anilist:") ? selectedId.slice("anilist:".length) : "";
-  const aniListLanguage = language === "hindi" ? "dub" : language;
-  const activeEmbed = embeds[language] || (aniListId && /^\d+$/.test(aniListId)
-    ? `https://megaplay.buzz/stream/ani/${aniListId}/${episodeNo}/${aniListLanguage}`
-    : "");
+  const activeEmbed = embeds[language] && !failedEmbedUrls.includes(embeds[language]) ? embeds[language] : "";
   const activeLanguage = language;
+
+  useEffect(() => {
+    setFailedEmbedUrls([]);
+  }, [selectedId, episodeIndex]);
+
+  const handleEmbedFailure = (failedUrl) => {
+    if (!failedUrl) return;
+    setFailedEmbedUrls((current) => [...new Set([...current, failedUrl])]);
+    const nextLanguage = ["hindi", "dub", "sub"].find((key) =>
+      key !== language && embeds[key] && !failedEmbedUrls.includes(embeds[key]) && embeds[key] !== failedUrl
+    );
+    if (nextLanguage) setLanguage(nextLanguage);
+  };
 
   // Prefer a verified Hindi track, then fall back to an available provider
   // dub/sub stream so the player never stays blank just because Hindi is absent.
   useEffect(() => {
-    if (embeds[language]) return;
-    const fallback = ["hindi", "dub", "sub"].find((key) => Boolean(embeds[key]));
-    if (fallback) setLanguage(fallback);
-  }, [embeds.hindi, embeds.dub, embeds.sub, language]);
+    if (embeds[language] && !failedEmbedUrls.includes(embeds[language])) return;
+    const fallback = ["hindi", "dub", "sub"].find((key) =>
+      Boolean(embeds[key]) && !failedEmbedUrls.includes(embeds[key])
+    );
+    if (fallback && fallback !== language) setLanguage(fallback);
+  }, [embeds.hindi, embeds.dub, embeds.sub, language, failedEmbedUrls]);
   const selectedTitle = seriesData?.anime?.title || seriesData?.anime?.name || titleOf(items.find((item) => idOf(item) === selectedId) || {});
   useEffect(() => {
     const onMessage = (event) => {
@@ -353,11 +347,10 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
 
       {activeEmbed ? (
         <div className="space-y-2">
-          <AnikotoSafeEmbedIframe key={`${selectedId}-${episodeIndex}-${activeLanguage}-${activeEmbed}`} src={activeEmbed} title={`MegaPlay ${activeLanguage.toUpperCase()} player · ${selectedTitle} episode ${episodeNo}`} />
+          <AnikotoSafeEmbedIframe key={`${selectedId}-${episodeIndex}-${activeLanguage}-${activeEmbed}`} src={activeEmbed} title={`MegaPlay ${activeLanguage.toUpperCase()} player · ${selectedTitle} episode ${episodeNo}`} onFailure={() => handleEmbedFailure(activeEmbed)} />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] text-muted-foreground">MegaPlay embed · {activeLanguage.toUpperCase()} · Episode {episodeNo}</p>
             <div className="flex flex-wrap items-center gap-3">
-              <a href={activeEmbed} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary">Open embed <ExternalLink className="h-3 w-3" /></a>
               {(() => {
                 try {
                   const parsed = new URL(activeEmbed);
@@ -378,8 +371,9 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
         <div className="grid aspect-video place-items-center rounded-xl border border-border bg-background p-5 text-center">
           <div className="max-w-md">
             <Play className="mx-auto mb-2 h-7 w-7 text-muted-foreground" />
-            <p className="text-sm font-semibold text-foreground">{selectedEpisode ? "No verified Hindi-dub embed is listed for this episode" : "Choose an anime and episode"}</p>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">Hindi audio is shown only when the provider explicitly supplies a Hindi/HI embed for this episode. Generic dub links are not assumed to be Hindi.</p>
+            <p className="text-sm font-semibold text-foreground">{failedEmbedUrls.length ? "This provider embed did not load" : selectedEpisode ? "No provider embed is listed for this episode" : "Choose an anime and episode"}</p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">{failedEmbedUrls.length ? "Available provider-supplied audio links were tried without a confirmed iframe load. Playback inside a cross-origin frame cannot be inspected by this page." : "Audio options are shown only when the provider explicitly supplies an embed for this episode. AniList metadata is never converted into a guessed playback URL."}</p>
+            {failedEmbedUrls.length > 0 && <button type="button" onClick={() => { setFailedEmbedUrls([]); }} className="mt-3 inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-semibold hover:border-primary"><RotateCcw className="h-3.5 w-3.5" /> Retry available embeds</button>}
           </div>
         </div>
       )}
