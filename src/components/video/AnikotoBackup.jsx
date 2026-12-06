@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Search, X, Play, Languages, ExternalLink, Maximize2 } from "lucide-react";
 import { Link } from "react-router-dom";
-import EmbedIframe from "@/components/video/EmbedIframe";
+import AnikotoSafeEmbedIframe from "@/components/video/AnikotoSafeEmbedIframe";
 import { resolveMegaPlayUrl } from "@/lib/megaplay";
 
 function titleOf(item) {
@@ -353,7 +353,7 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
 
       {activeEmbed ? (
         <div className="space-y-2">
-          <EmbedIframe key={`${selectedId}-${episodeIndex}-${activeLanguage}-${activeEmbed}`} src={activeEmbed} title={`MegaPlay ${activeLanguage.toUpperCase()} player · ${selectedTitle} episode ${episodeNo}`} />
+          <AnikotoSafeEmbedIframe key={`${selectedId}-${episodeIndex}-${activeLanguage}-${activeEmbed}`} src={activeEmbed} title={`MegaPlay ${activeLanguage.toUpperCase()} player · ${selectedTitle} episode ${episodeNo}`} />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] text-muted-foreground">MegaPlay embed · {activeLanguage.toUpperCase()} · Episode {episodeNo}</p>
             <div className="flex flex-wrap items-center gap-3">
