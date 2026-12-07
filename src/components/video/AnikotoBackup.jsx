@@ -139,11 +139,9 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
     setBusy(true); setError("");
     (async () => {
       try {
-        // AniKoto's recent endpoint is paginated. Search several pages so the
-        // current title is not missed just because it is outside the first 50.
-        // Render the first page as soon as it arrives. Fetch the remaining
-        // catalogue pages in parallel in the background so the player UI does
-        // not wait for three sequential upstream round trips.
+        // AniKoto exposes a paginated recent feed, not a title-search endpoint.
+        // Scan five pages (up to 250 recent entries) while retaining the real
+        // provider IDs returned by AniKoto. Do not synthesize IDs from AniList.
         const firstResponse = await fetch("/api/anikoto?action=recent&page=1&per_page=50", {
           signal: AbortSignal.timeout(10000),
         });
@@ -163,7 +161,7 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
         setItems([...unique.values()]);
         setBusy(false);
 
-        const [pageTwo, pageThree] = await Promise.all([2, 3].map(async (page) => {
+        const remainingPages = await Promise.all([2, 3, 4, 5].map(async (page) => {
           try {
             const response = await fetch(`/api/anikoto?action=recent&page=${page}&per_page=50`, {
               signal: AbortSignal.timeout(10000),
@@ -175,7 +173,7 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
           }
         }));
         if (cancelled) return;
-        addRows([...pageTwo, ...pageThree]);
+        addRows(remainingPages.flat());
         const list = [...unique.values()];
         setItems(list);
 
@@ -202,7 +200,7 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
             setSelectedId(idOf(match));
             setQuery(titleOf(match));
           } else {
-            setError(`"${title}" is not in the backup catalogue. AniList can identify the title, but it cannot provide AniKoto episode IDs or playable embeds.`);
+            setError(`"${title}" was not found in AniKoto's latest 250 catalogue entries. AniList can confirm the title, but it cannot supply a verified AniKoto series ID or episode embed. Try the catalogue search below or use an available licensed provider.`);
           }
         }
       } catch (err) {
@@ -328,7 +326,7 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
       {seriesError && <p role="alert" className="text-xs text-destructive">{seriesError}</p>}
       {!busy && !error && !items.length && <p className="text-xs text-muted-foreground">The backup catalogue did not return any titles.</p>}
-      {!busy && !error && items.length > 0 && !filteredItems.length && <p className="text-xs text-muted-foreground">No match in the latest 50 entries. Select another title or try again later.</p>}
+      {!busy && items.length > 0 && !filteredItems.length && <p className="text-xs text-muted-foreground">No match in the 250 recently indexed entries. Try a shorter or alternate title.</p>}
 
       {activeEmbed ? (
         <div className="space-y-2">
