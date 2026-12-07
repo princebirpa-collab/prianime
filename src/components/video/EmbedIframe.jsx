@@ -1,10 +1,10 @@
 import { useState } from "react";
 
 /**
- * Reusable, responsive embed player: any https embed or page URL renders in a
- * 16:9 iframe that fills its container. No sandbox attribute â€” restrictive
- * sandboxes break third-party players. Use `key={src}` on the consumer to
- * reload cleanly when the source changes.
+ * Reusable, responsive third-party embed player.
+ * Some providers refuse to play when their iframe has a sandbox attribute.
+ * Keep the frame unsandboxed and defensively remove any sandbox attribute
+ * before the provider document starts running.
  */
 export default function EmbedIframe({ src, title = "Embedded video player" }) {
   const [loading, setLoading] = useState(true);
@@ -17,14 +17,17 @@ export default function EmbedIframe({ src, title = "Embedded video player" }) {
         </div>
       )}
       <iframe
+        ref={(frame) => {
+          if (frame?.hasAttribute("sandbox")) frame.removeAttribute("sandbox");
+        }}
         src={src}
         title={title}
         loading="lazy"
         onLoad={() => setLoading(false)}
-        allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+        allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-read; clipboard-write"
         allowFullScreen
         referrerPolicy="origin"
-        className="absolute inset-0 h-full w-full"
+        className="absolute inset-0 h-full w-full border-0"
       />
     </div>
   );
