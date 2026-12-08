@@ -4,6 +4,7 @@ import AnikotoBackup from "@/components/video/AnikotoBackup";
 import EmbedIframe from "@/components/video/EmbedIframe";
 import { parseVidstuckUrl } from "@/components/video/vidstuckUrls";
 import { getPlayerUrls } from "@/config/servers";
+import { useSearchParams } from "react-router-dom";
 
 function buildVideasyUrl(source, episodePicker = false) {
   const id = String(source?.tmdbId || "").trim();
@@ -220,7 +221,20 @@ export default function ServerVideoPlayer({ src, title, animeId, startAt = 0, on
     episode,
   } : null);
   const videasySource = source ? { ...source, season, episode, episodeOffset: match?.episodeOffset ?? source.episodeOffset ?? 0 } : null;
-  const [server, setServer] = useState("vidstuck");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const serverOptions = ["vidstuck", "zplayer", "anikoto", "videasy", "vidrift", "roxy", "nxsha"];
+  const requestedServer = Number.parseInt(searchParams.get("server") || "0", 10);
+  const initialServer = Number.isInteger(requestedServer) && requestedServer >= 0 && requestedServer < serverOptions.length
+    ? serverOptions[requestedServer] : "vidstuck";
+  const [server, setServer] = useState(initialServer);
+  useEffect(() => {
+    const index = serverOptions.indexOf(server);
+    if (index >= 0 && searchParams.get("server") !== String(index)) {
+      const next = new URLSearchParams(searchParams);
+      next.set("server", String(index));
+      setSearchParams(next, { replace: true });
+    }
+  }, [server, searchParams, setSearchParams]);
   const progress = useRef(null);
   const [resume, setResume] = useState(null);
 
@@ -228,6 +242,12 @@ export default function ServerVideoPlayer({ src, title, animeId, startAt = 0, on
     if (next === server) return;
     if (next !== "vidstuck" && progress.current?.src === src) setResume(progress.current);
     setServer(next);
+    const index = serverOptions.indexOf(next);
+    if (index >= 0) {
+      const params = new URLSearchParams(searchParams);
+      params.set("server", String(index));
+      setSearchParams(params);
+    }
   };
 
   const rememberProgress = (position, duration, detail = {}) => {
