@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Play, ExternalLink } from "lucide-react";
+import { Play } from "lucide-react";
 import useAnimeSource from "@/components/video/useAnimeSource";
 
 export default function AnimeStreamLink({ anime }) {
@@ -21,30 +21,14 @@ export default function AnimeStreamLink({ anime }) {
   };
 
   return (
-    <div className="flex flex-col items-start gap-2">
-      <button
-        type="button"
-        onClick={openAllServers}
-        disabled={!validCatalogueId}
-        className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-        Watch anime · All servers
-      </button>
-      {source.data?.tmdbId ? (
-        <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-          Verified {source.data.mediaType.toUpperCase()} match · TMDB {source.data.tmdbId}
-          <a href={source.data.tmdbUrl} target="_blank" rel="noopener noreferrer" aria-label="Open TMDB match" className="hover:text-primary">
-            <ExternalLink className="h-3 w-3" aria-hidden="true" />
-          </a>
-        </span>
-      ) : validCatalogueId ? (
-        <span className="text-[11px] text-muted-foreground">
-          {source.isPending ? "Checking available playback matches…" : source.isError ? "Playback matching is temporarily unavailable. The catalogue player remains available." : "Available providers appear together on the anime watch page when a verified match is found."}
-        </span>
-      ) : (
-        <span className="text-[11px] text-muted-foreground">No supported catalogue ID is available for this title.</span>
-      )}
-    </div>
+    <button
+      type="button"
+      onClick={openAllServers}
+      disabled={!validCatalogueId}
+      className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+      Watch anime
+    </button>
   );
 }
