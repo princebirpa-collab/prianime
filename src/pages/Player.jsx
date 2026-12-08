@@ -25,7 +25,8 @@ function readBool(key, fallback) {
 export default function Player() {
   const [params, setParams] = useSearchParams();
   const animeId = String(params.get("anime") || "").trim();
-  const animeSource = useAnimeSource(animeId);
+  const validAnimeId = /^(?:[1-9]\d{0,8}|mal-[1-9]\d{0,11}|kitsu-[1-9]\d{0,11})$/.test(animeId);
+  const animeSource = useAnimeSource(validAnimeId ? animeId : "");
   const resolvedType = animeSource.data?.mediaType === "movie" ? "movie" : "tv";
   const type = params.get("type") === "movie" || params.get("type") === "tv"
     ? params.get("type")
@@ -195,7 +196,7 @@ export default function Player() {
     if (type === "tv") updateEpisode(season, episode + 1);
   };
 
-  if (animeId && animeSource.isPending) {
+  if (animeId && validAnimeId && animeSource.isPending) {
     return <main className="grid min-h-screen place-items-center bg-[#050508] px-5 text-white"><div className="text-center"><p className="text-xs uppercase tracking-[.25em] text-amber-400">PRI-ANI-ANIME PLAYER</p><h1 className="mt-4 text-2xl font-semibold">Preparing anime players…</h1><p className="mt-2 text-sm text-white/50">Matching this catalogue title to a verified movie or TV entry.</p></div></main>;
   }
 
