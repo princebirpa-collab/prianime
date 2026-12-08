@@ -1,154 +1,242 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { PLAYER_SERVERS } from "@/config/servers";
+import { Play, ChevronLeft, ChevronRight } from "lucide-react";
+import ServerSelector from "@/components/ServerSelector";
+import { getEpisodeRecord } from "@/player/episodeData";
+import { getAvailableServers } from "@/player/servers";
+import { getContinueWatching, getResumeTarget, upsertContinueWatching } from "@/player/watchHistory";
 
-function positiveInteger(value, fallback = 1) {
-  const parsed = Number.parseInt(value, 10);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
+const AUDIO_CODES = { hindi: "hin", tamil: "tam", telugu: "tel", bengali: "ben", malayalam: "mal", kannada: "kan", english: "eng", japanese: "jpn", korean: "kor" };
+const PROGRESS_ORIGINS = new Set(["https://embed.theogpiratebot.to", "https://tgvidx.lovable.app"]);
+
+function positive(value, fallback = 1) {
+  const number = Number.parseInt(value, 10);
+  return Number.isSafeInteger(number) && number > 0 ? number : fallback;
 }
 
-function validServerIndex(value) {
-  const parsed = Number.parseInt(value, 10);
-  return Number.isInteger(parsed) && parsed >= 0 && parsed < PLAYER_SERVERS.length
-    ? parsed
-    : 0;
+function readBool(key, fallback) {
+  try {
+    const value = localStorage.getItem(key);
+    return value === null ? fallback : value === "true";
+  } catch { return fallback; }
 }
 
 export default function Player() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const id = (searchParams.get("id") || "").trim();
-  const type = (searchParams.get("type") || "movie").toLowerCase();
-  const season = positiveInteger(searchParams.get("season"), 1);
-  const episode = positiveInteger(searchParams.get("episode"), 1);
-  const serverIndex = validServerIndex(searchParams.get("server") ?? "0");
-  const selectedServer = PLAYER_SERVERS[serverIndex];
-  const [loading, setLoading] = useState(true);
+  const [params, setParams] = useSearchParams();
+  const type = params.get("type") === "tv" ? "tv" : "movie";
+  const tmdbId = String(params.get("id") || "").trim();
+  const season = type === "tv" ? positive(params.get("season"), 1) : 0;
+  const episode = type === "tv" ? positive(params.get("episode"), 1) : 0;
+  const title = params.get("title") || "PRI-ANI-ANIME";
+  const posterPath = params.get("poster") || "";
+  const episodeRecord = useMemo(() => getEpisodeRecord(type, tmdbId, season, episode), [type, tmdbId, season, episode]);
+  const availableServers = useMemo(() => getAvailableServers(episodeRecord), [episodeRecord]);
 
-  const validId = /^\d+$/.test(id) && Number(id) > 0;
-  const validType = type === "movie" || type === "tv";
+  const [serverKey, setServerKey] = useState(() => {
+    const requested = params.get("server");
+    if (requested) return requested;
+    const history = getResumeTarget(type, tmdbId);
+    if (history?.serverKey) return history.serverKey;
+    try { return localStorage.getItem("player:defaultServerKey") || "elfura"; } catch { return "elfura"; }
+  });
+  const [playing, setPlaying] = useState(false);
+  const [autoNext, setAutoNext] = useState(() => readBool("auto_next", true));
+  const [autoSkip, setAutoSkip] = useState(() => readBool("auto_skip_intro_outro", false));
+  const [audioLanguage, setAudioLanguage] = useState(() => {
+    try { return localStorage.getItem("player:audioLanguage") || "hindi"; } catch { return "hindi"; }
+  });
+  const [seasonCount, setSeasonCount] = useState(10);
+  const frameRef = useRef(null);
+  const positionRef = useRef(0);
+  const durationRef = useRef(0);
+  const lastProgressSave = useRef(0);
 
+  const selectedServer = availableServers.find((server) => server.key === serverKey)
+    || availableServers.find((server) => server.key === "elfura")
+    || availableServers[0];
+
+  const resumeEntry = getContinueWatching().find((row) =>
+    row.type === type && String(row.tmdbId) === tmdbId
+    && (type !== "tv" || (Number(row.season) === season && Number(row.episode) === episode))
+  );
+  const resumeSeconds = resumeEntry?.positionSec || 0;
+  const rawPlayerUrl = selectedServer?.buildUrl(episodeRecord) || "";
   const playerUrl = useMemo(() => {
-    if (!validId || !validType) return "";
-    return selectedServer.buildUrl(type, id, season, episode);
-  }, [validId, validType, selectedServer, type, id, season, episode]);
+    if (!rawPlayerUrl) return "";
+    if (!resumeSeconds || !selectedServer?.resumeParam) return rawPlayerUrl;
+    const url = new URL(rawPlayerUrl);
+    url.searchParams.set(selectedServer.resumeParam, String(Math.floor(resumeSeconds)));
+    return url.href;
+  }, [rawPlayerUrl, resumeSeconds, selectedServer]);
+
+  const saveHistory = useCallback((positionSec = positionRef.current, durationSec = durationRef.current) => {
+    if (!tmdbId || !selectedServer) return;
+    upsertContinueWatching({
+      type, tmdbId, season, episode, serverKey: selectedServer.key,
+      positionSec, durationSec, title, posterPath,
+    });
+  }, [type, tmdbId, season, episode, selectedServer, title, posterPath]);
 
   useEffect(() => {
-    setLoading(true);
-  }, [playerUrl]);
+    if (!selectedServer) return;
+    if (serverKey !== selectedServer.key) setServerKey(selectedServer.key);
+    try { localStorage.setItem("player:defaultServerKey", selectedServer.key); } catch {}
+    const next = new URLSearchParams(params);
+    if (next.get("server") !== selectedServer.key) {
+      next.set("server", selectedServer.key);
+      setParams(next, { replace: true });
+    }
+    saveHistory();
+  }, [selectedServer, serverKey, params, setParams, saveHistory]);
 
-  const updateQuery = (updates) => {
-    const next = new URLSearchParams(searchParams);
-    Object.entries(updates).forEach(([key, value]) => {
-      next.set(key, String(value));
-    });
-    setSearchParams(next);
+  useEffect(() => {
+    if (!tmdbId) return;
+    saveHistory();
+    const pagehide = () => saveHistory();
+    window.addEventListener("pagehide", pagehide);
+    return () => window.removeEventListener("pagehide", pagehide);
+  }, [tmdbId, saveHistory]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("auto_next", String(autoNext));
+      localStorage.setItem("auto_skip_intro_outro", String(autoSkip));
+      localStorage.setItem("player:audioLanguage", audioLanguage);
+    } catch {}
+  }, [autoNext, autoSkip, audioLanguage]);
+
+  useEffect(() => {
+    if (!playing || selectedServer?.key !== "mystream") return undefined;
+    const target = "https://ravok.buzz";
+    const timer = window.setInterval(() => {
+      frameRef.current?.contentWindow?.postMessage({
+        autoSkip: { intro: autoSkip, outro: autoSkip },
+        audioLanguage: AUDIO_CODES[audioLanguage] || "hin",
+      }, target);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [playing, selectedServer, autoSkip, audioLanguage]);
+
+  useEffect(() => {
+    if (!playing || !selectedServer) return undefined;
+    const onMessage = (event) => {
+      if (event.source !== frameRef.current?.contentWindow) return;
+      if (selectedServer.key === "mystream" && event.origin === "https://ravok.buzz") {
+        if (event.data === "video_playback_completed" && autoNext && type === "tv") {
+          updateEpisode(season, episode + 1);
+        }
+        return;
+      }
+      if (!PROGRESS_ORIGINS.has(event.origin) || !event.data || typeof event.data !== "object") return;
+      const data = event.data;
+      const position = Number(data.currentTime ?? data.position ?? data.positionSec ?? data.seconds);
+      const duration = Number(data.duration ?? data.durationSec);
+      if (!Number.isFinite(position) || position < 0) return;
+      positionRef.current = position;
+      if (Number.isFinite(duration) && duration > 0) durationRef.current = duration;
+      const now = Date.now();
+      if (now - lastProgressSave.current >= 5000) {
+        lastProgressSave.current = now;
+        saveHistory(positionRef.current, durationRef.current);
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [playing, selectedServer, autoNext, type, season, episode, saveHistory]);
+
+  const updateEpisode = (nextSeason, nextEpisode) => {
+    const next = new URLSearchParams(params);
+    next.set("type", "tv");
+    next.set("id", tmdbId);
+    next.set("season", String(nextSeason));
+    next.set("episode", String(nextEpisode));
+    if (selectedServer) next.set("server", selectedServer.key);
+    setParams(next);
+    positionRef.current = 0;
+    durationRef.current = 0;
+    saveHistory(0, 0);
   };
 
-  if (!validId || !validType) {
-    return (
-      <main className="grid min-h-screen place-items-center bg-black px-5 text-white">
-        <div className="max-w-md text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-amber-400">PRI-ANI-ANIME · PLAYER</p>
-          <h1 className="mt-4 text-3xl font-bold">Title not found</h1>
-          <p className="mt-3 text-sm leading-6 text-white/55">
-            {!validId ? "A valid TMDB title ID is required." : "Unsupported content type. Use movie or tv."}
-          </p>
-        </div>
-      </main>
-    );
+  const selectServer = (key) => {
+    const candidate = availableServers.find((server) => server.key === key);
+    if (!candidate) return;
+    setServerKey(key);
+    try { localStorage.setItem("player:defaultServerKey", key); } catch {}
+    const next = new URLSearchParams(params);
+    next.set("server", key);
+    setParams(next);
+    saveHistory();
+  };
+
+  const changeSeason = (nextSeason) => updateEpisode(positive(nextSeason, 1), 1);
+  const previousEpisode = () => {
+    if (type !== "tv") return;
+    if (episode > 1) updateEpisode(season, episode - 1);
+    else if (season > 1) updateEpisode(season - 1, 24);
+  };
+  const nextEpisode = () => {
+    if (type === "tv") updateEpisode(season, episode + 1);
+  };
+
+  if (!/^\d+$/.test(tmdbId) || Number(tmdbId) <= 0) {
+    return <main className="grid min-h-screen place-items-center bg-black px-5 text-white"><div className="text-center"><p className="text-xs uppercase tracking-[.25em] text-amber-400">PRI-ANI-ANIME PLAYER</p><h1 className="mt-4 text-3xl font-semibold">A valid TMDB ID is required</h1><p className="mt-2 text-sm text-white/50">Use /player?type=movie&amp;id=550 or /player?type=tv&amp;id=1399&amp;season=1&amp;episode=1</p></div></main>;
   }
 
   return (
-    <main className="min-h-screen bg-black px-3 py-5 text-white sm:px-6 sm:py-8">
+    <main className="min-h-screen bg-[#050508] px-3 py-5 text-white sm:px-6 sm:py-8">
       <div className="mx-auto w-full max-w-7xl">
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-amber-400">PRI-ANI-ANIME</p>
-            <h1 className="mt-1 text-lg font-semibold tracking-wide">Now Playing</h1>
-          </div>
-          <span className="rounded-full border border-white/10 px-3 py-1.5 text-[10px] uppercase tracking-wider text-white/50">
-            {type === "tv" ? `Season ${season} · Episode ${episode}` : "Movie"}
-          </span>
+          <div><p className="text-[10px] font-semibold uppercase tracking-[.28em] text-amber-400">PRI-ANI-ANIME</p><h1 className="mt-1 text-xl font-semibold tracking-wide">{title}</h1></div>
+          <span className="rounded-full border border-white/10 px-3 py-1.5 text-[10px] uppercase tracking-wider text-white/50">{type === "tv" ? `Season ${season} · Episode ${episode}` : "Movie"}</span>
         </header>
 
-        <section className="relative aspect-video w-full overflow-hidden rounded-lg border border-white/10 bg-black" aria-label="Video player">
-          {loading && (
-            <div className="absolute inset-0 z-10 grid place-items-center bg-black" role="status" aria-live="polite">
-              <div className="text-center">
-                <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-white/20 border-t-amber-400" />
-                <p className="mt-3 text-xs text-white/55">Loading provider…</p>
+        <section className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-black" aria-label="Video player">
+          {!playing ? (
+            <div className="absolute inset-0 grid place-items-center overflow-hidden bg-zinc-950">
+              {posterPath && <img src={posterPath} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35 blur-[1px]" />}
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/30" />
+              <div className="relative z-10 flex flex-col items-center gap-3 text-center">
+                <button type="button" onClick={() => setPlaying(true)} aria-label="Play video" className="grid h-16 w-16 place-items-center rounded-full border border-red-400/70 bg-red-600 text-white shadow-[0_0_35px_rgba(220,38,38,.4)] transition hover:scale-105 hover:bg-red-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-300/50"><Play className="ml-1 h-7 w-7 fill-current" /></button>
+                <span className="text-xs font-semibold uppercase tracking-[.22em] text-white/75">Click to load player</span>
+                {resumeSeconds > 0 && <span className="text-[11px] text-white/55">Resume available · {Math.floor(resumeSeconds / 60)} min watched</span>}
               </div>
             </div>
+          ) : playerUrl ? (
+            <iframe ref={frameRef} key={selectedServer.key + playerUrl} src={playerUrl} title={selectedServer.label} className="absolute inset-0 h-full w-full border-0" allowFullScreen allow="autoplay; encrypted-media; fullscreen; picture-in-picture" {...(selectedServer.sandbox ? { sandbox: selectedServer.sandbox } : {})} referrerPolicy="no-referrer" />
+          ) : (
+            <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/60">This server has no valid URL for this episode. Select another server.</div>
           )}
-          <iframe
-            key={selectedServer.key + playerUrl}
-            src={playerUrl}
-            title={selectedServer.label}
-            className="absolute inset-0 h-full w-full border-0"
-            allowFullScreen
-            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-            sandbox={selectedServer.sandbox || undefined}
-            onLoad={() => setLoading(false)}
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
         </section>
 
+        <ServerSelector servers={availableServers} activeKey={selectedServer?.key} onSelect={selectServer} mainKey="elfura" />
+
         {type === "tv" && (
-          <section className="mt-5 flex flex-wrap gap-4">
-            <label className="block text-xs font-medium text-white/55">
-              Season
-              <input
-                type="number"
-                min="1"
-                max="999"
-                value={season}
-                onChange={(event) => updateQuery({ season: positiveInteger(event.target.value, 1) })}
-                className="mt-2 block w-24 rounded-md border border-white/15 bg-zinc-950 px-3 py-2.5 text-sm text-white outline-none focus:border-amber-400"
-              />
-            </label>
-            <label className="block text-xs font-medium text-white/55">
-              Episode
-              <input
-                type="number"
-                min="1"
-                max="9999"
-                value={episode}
-                onChange={(event) => updateQuery({ episode: positiveInteger(event.target.value, 1) })}
-                className="mt-2 block w-24 rounded-md border border-white/15 bg-zinc-950 px-3 py-2.5 text-sm text-white outline-none focus:border-amber-400"
-              />
-            </label>
+          <section className="mt-6 rounded-xl border border-white/10 bg-white/[.025] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <label className="text-xs font-semibold text-white/65">Season
+                <select value={season} onChange={(event) => changeSeason(event.target.value)} className="ml-3 rounded-lg border border-white/15 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-red-400">{Array.from({ length: Math.max(10, seasonCount) }, (_, index) => index + 1).map((value) => <option key={value} value={value}>Season {value}</option>)}</select>
+              </label>
+              <div className="flex gap-2">
+                <button type="button" onClick={previousEpisode} className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-2 text-xs hover:border-red-400/60"><ChevronLeft className="h-4 w-4" /> Previous</button>
+                <button type="button" onClick={nextEpisode} className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-2 text-xs hover:border-red-400/60">Next <ChevronRight className="h-4 w-4" /></button>
+              </div>
+            </div>
+            <p className="mb-2 mt-5 text-[10px] font-bold uppercase tracking-[.2em] text-white/40">Episodes</p>
+            <div className="grid grid-cols-5 gap-2 sm:grid-cols-8 md:grid-cols-12">
+              {Array.from({ length: 24 }, (_, index) => index + 1).map((value) => <button key={value} type="button" aria-pressed={episode === value} onClick={() => updateEpisode(season, value)} className={`rounded-lg border py-2.5 text-xs font-semibold transition ${episode === value ? "border-red-500 bg-red-600 text-white" : "border-white/10 bg-white/[.03] text-white/65 hover:border-red-400/60"}`}>E{value}</button>)}
+            </div>
           </section>
         )}
 
-        <section className="mt-6">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-white/65">Choose provider</h2>
-            <span className="text-[10px] text-white/35">Select a working source</span>
-          </div>
-          <div className="flex flex-wrap gap-2.5">
-            {PLAYER_SERVERS.map((server, index) => {
-              const active = index === serverIndex;
-              return (
-                <button
-                  key={server.key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => updateQuery({ server: index })}
-                  className={`rounded-md border px-4 py-3 text-left text-xs font-semibold transition-colors sm:text-sm ${
-                    active
-                      ? "border-amber-400 bg-amber-400 text-black"
-                      : "border-white/15 bg-zinc-950 text-white/70 hover:border-amber-400/70 hover:text-white"
-                  }`}
-                >
-                  {server.label}
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-4 text-xs leading-5 text-white/40">
-            Report not working? Try another server. Playback availability is controlled by the selected provider.
-          </p>
-        </section>
+        {selectedServer?.key === "mystream" && (
+          <section className="mt-5 flex flex-wrap items-center gap-4 rounded-xl border border-white/10 bg-white/[.025] p-4">
+            <label className="flex items-center gap-2 text-xs text-white/75"><input type="checkbox" checked={autoNext} onChange={(event) => setAutoNext(event.target.checked)} className="accent-red-500" /> Auto Next</label>
+            <label className="flex items-center gap-2 text-xs text-white/75"><input type="checkbox" checked={autoSkip} onChange={(event) => setAutoSkip(event.target.checked)} className="accent-red-500" /> Skip Intro / Outro</label>
+            <label className="flex items-center gap-2 text-xs text-white/75">Audio
+              <select value={audioLanguage} onChange={(event) => setAudioLanguage(event.target.value)} className="rounded-lg border border-white/15 bg-zinc-950 px-2 py-1.5 text-xs text-white">{Object.keys(AUDIO_CODES).map((language) => <option key={language} value={language}>{language[0].toUpperCase() + language.slice(1)}</option>)}</select>
+            </label>
+          </section>
+        )}
       </div>
     </main>
   );
