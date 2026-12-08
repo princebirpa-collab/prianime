@@ -200,7 +200,7 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
             setSelectedId(idOf(match));
             setQuery(titleOf(match));
           } else {
-            setError(`"${title}" was not found in AniKoto's latest 250 catalogue entries. AniList can confirm the title, but it cannot supply a verified AniKoto series ID or episode embed. Try the catalogue search below or use an available licensed provider.`);
+            setError(`"${title}" is recognized by AniList, but AniKoto's recent feed returned no verified series entry. This backup cannot play the title without provider-supplied series and episode IDs. Please use an officially licensed provider.`);
           }
         }
       } catch (err) {
@@ -326,7 +326,7 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
       {seriesError && <p role="alert" className="text-xs text-destructive">{seriesError}</p>}
       {!busy && !error && !items.length && <p className="text-xs text-muted-foreground">The backup catalogue did not return any titles.</p>}
-      {!busy && items.length > 0 && !filteredItems.length && <p className="text-xs text-muted-foreground">No match in the 250 recently indexed entries. Try a shorter or alternate title.</p>}
+      {!busy && items.length > 0 && !filteredItems.length && <p className="text-xs text-muted-foreground">No verified AniKoto entry was found in the recent feed. This does not confirm whether the title exists elsewhere in AniKoto's catalogue; playback remains unavailable here without a verified provider entry.</p>}
 
       {activeEmbed ? (
         <div className="space-y-2">
