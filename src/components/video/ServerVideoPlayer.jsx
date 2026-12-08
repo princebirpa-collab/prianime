@@ -228,6 +228,12 @@ export default function ServerVideoPlayer({ src, title, animeId, startAt = 0, on
     ? serverOptions[requestedServer] : "vidstuck";
   const [server, setServer] = useState(initialServer);
   useEffect(() => {
+    const index = Number.parseInt(searchParams.get("server") || "0", 10);
+    if (Number.isInteger(index) && index >= 0 && index < serverOptions.length) {
+      setServer(serverOptions[index]);
+    }
+  }, [searchParams]);
+  useEffect(() => {
     const index = serverOptions.indexOf(server);
     if (index >= 0 && searchParams.get("server") !== String(index)) {
       const next = new URLSearchParams(searchParams);
