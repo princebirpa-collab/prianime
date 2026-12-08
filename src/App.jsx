@@ -12,6 +12,7 @@ import Layout from '@/components/layout/Layout';
 import IntroOverlay from '@/components/IntroOverlay';
 import SeasonalSnowfall from '@/components/SeasonalSnowfall';
 import { installPriSmartExperience } from '@/lib/priSmart';
+const Player = lazy(() => import('@/pages/Player'));
 const Home = lazy(() => import('@/pages/Home'));
 const Browse = lazy(() => import('@/pages/Browse'));
 const Category = lazy(() => import('@/pages/Category'));
@@ -36,6 +37,9 @@ const GameHub = lazy(() => import('@/pages/GameHub'));
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  if (window.location.pathname === '/player') {
+    return <Suspense fallback={<div role="status" className="grid min-h-screen place-items-center bg-black text-sm text-white/70">Loading player…</div>}><Routes><Route path="/player" element={<Player />} /></Routes></Suspense>;
+  }
   if (window.location.pathname === '/about-owner') {
     return <Suspense fallback={<div role="status" className="grid min-h-[100dvh] place-items-center bg-[#05040b] text-sm text-white/70">Loading About Owner…</div>}><Routes><Route path="/about-owner" element={<AboutOwner />} /></Routes></Suspense>;
   }
