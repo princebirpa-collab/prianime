@@ -22,8 +22,8 @@ export default function AnimeStreamLink({ anime }) {
         poster: anime.cover || "",
       });
       if (type === "tv") {
-        params.set("season", String(history?.season || Math.max(1, Number(source.data.season) || 1)));
-        params.set("episode", String(history?.episode || Math.max(1, 1 + (Number(source.data.episodeOffset) || 0))));
+        params.set("season", String(history?.season || 1));
+        params.set("episode", String(history?.episode || 1));
       }
       if (history?.serverKey) params.set("server", history.serverKey);
       navigate(`/player?${params.toString()}`);
