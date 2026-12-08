@@ -203,7 +203,7 @@ export default function Player() {
     return <main className="grid min-h-screen place-items-center bg-[#050508] px-5 text-white"><div className="max-w-lg text-center"><p className="text-xs uppercase tracking-[.25em] text-amber-400">PRI-ANI-ANIME PLAYER</p><h1 className="mt-4 text-3xl font-semibold">No verified player match yet</h1><p className="mt-2 text-sm leading-6 text-white/55">{animeSource.error?.message || "This anime is not currently mapped to a verified TMDB title. No unrelated stream will be loaded."}</p><div className="mt-6 flex justify-center gap-3"><Link to={`/anime/${encodeURIComponent(animeId)}`} className="rounded-lg border border-white/15 px-4 py-2 text-sm">Anime details</Link><Link to="/browse" className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-black">Browse anime</Link></div></div></main>;
   }
 
-  if (!/^\\d+$/.test(tmdbId) || Number(tmdbId) <= 0) {
+  if (!/^\d+$/.test(tmdbId) || Number(tmdbId) <= 0) {
     return <main className="grid min-h-screen place-items-center bg-black px-5 text-white"><div className="text-center"><p className="text-xs uppercase tracking-[.25em] text-amber-400">PRI-ANI-ANIME PLAYER</p><h1 className="mt-4 text-3xl font-semibold">A valid TMDB ID is required</h1><p className="mt-2 text-sm text-white/50">Use /player?type=movie&amp;id=550 or /player?type=tv&amp;id=1399&amp;season=1&amp;episode=1</p></div></main>;
   }
 
