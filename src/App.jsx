@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -37,11 +37,13 @@ const MusicHub = lazy(() => import('@/pages/MusicHub'));
 const GameHub = lazy(() => import('@/pages/GameHub'));
 
 const AuthenticatedApp = () => {
+  const { pathname } = useLocation();
+  const normalizedPath = pathname.replace(/\\/+$/, '') || '/';
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
-  if (window.location.pathname === '/player.php') {
+  if (normalizedPath === '/player.php') {
     return <Suspense fallback={<div role="status" className="grid min-h-screen place-items-center bg-black text-sm text-white/70">Loading Abyss player…</div>}><Routes><Route path="/player.php" element={<AbyssPlayer />} /></Routes></Suspense>;
   }
-  if (window.location.pathname === '/player') {
+  if (normalizedPath === '/player') {
     return <Suspense fallback={<div role="status" className="grid min-h-screen place-items-center bg-black text-sm text-white/70">Loading player…</div>}><Routes><Route path="/player" element={<Player />} /></Routes></Suspense>;
   }
   if (window.location.pathname === '/about-owner') {
