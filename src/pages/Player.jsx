@@ -57,7 +57,9 @@ export default function Player() {
   const durationRef = useRef(0);
   const lastProgressSave = useRef(0);
 
-  const selectedServer = availableServers.find((server) => server.key === serverKey)
+  const historyServerKey = tmdbId ? getResumeTarget(type, tmdbId)?.serverKey : null;
+  const desiredServerKey = params.get("server") || historyServerKey || serverKey;
+  const selectedServer = availableServers.find((server) => server.key === desiredServerKey)
     || availableServers.find((server) => server.key === "elfura")
     || availableServers[0];
 
