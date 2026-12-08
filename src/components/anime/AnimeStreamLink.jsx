@@ -4,7 +4,7 @@ import { Play } from "lucide-react";
 export default function AnimeStreamLink({ anime }) {
   const navigate = useNavigate();
   const animeId = String(anime?.id || "");
-  const validCatalogueId = /^(?:[1-9]\\d{0,8}|mal-[1-9]\\d{0,11}|kitsu-[1-9]\\d{0,11})$/.test(animeId);
+  const validCatalogueId = /^(?:[1-9]\d{0,8}|mal-[1-9]\d{0,11}|kitsu-[1-9]\d{0,11})$/.test(animeId);
 
   const openAllServers = () => {
     if (!validCatalogueId) return;
