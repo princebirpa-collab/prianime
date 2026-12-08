@@ -23,7 +23,12 @@ const EPISODE_RECORDS = {
   },
 };
 
-function validProviderCode(value) {\n  const code = String(value || "").trim();\n  return code && !/^YOUR_/i.test(code) ? code : "";\n}\n\nexport function getEpisodeRecord(type, tmdbId, season = 0, episode = 0) {
+function validProviderCode(value) {
+  const code = String(value || "").trim();
+  return code && !/^YOUR_/i.test(code) ? code : "";
+}
+
+export function getEpisodeRecord(type, tmdbId, season = 0, episode = 0) {
   const normalizedType = type === "tv" ? "tv" : "movie";
   const normalizedSeason = normalizedType === "tv" ? Number(season) || 1 : 0;
   const normalizedEpisode = normalizedType === "tv" ? Number(episode) || 1 : 0;
