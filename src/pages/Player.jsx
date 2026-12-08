@@ -45,7 +45,6 @@ export default function Player() {
   const [audioLanguage, setAudioLanguage] = useState(() => {
     try { return localStorage.getItem("player:audioLanguage") || "hindi"; } catch { return "hindi"; }
   });
-  const [seasonCount, setSeasonCount] = useState(10);
   const frameRef = useRef(null);
   const positionRef = useRef(0);
   const durationRef = useRef(0);
@@ -154,7 +153,11 @@ export default function Player() {
     setParams(next);
     positionRef.current = 0;
     durationRef.current = 0;
-    saveHistory(0, 0);
+    upsertContinueWatching({
+      type: "tv", tmdbId, season: nextSeason, episode: nextEpisode,
+      serverKey: selectedServer?.key || "elfura", positionSec: 0, durationSec: 0,
+      title, posterPath,
+    });
   };
 
   const selectServer = (key) => {
@@ -214,7 +217,7 @@ export default function Player() {
           <section className="mt-6 rounded-xl border border-white/10 bg-white/[.025] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <label className="text-xs font-semibold text-white/65">Season
-                <select value={season} onChange={(event) => changeSeason(event.target.value)} className="ml-3 rounded-lg border border-white/15 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-red-400">{Array.from({ length: Math.max(10, seasonCount) }, (_, index) => index + 1).map((value) => <option key={value} value={value}>Season {value}</option>)}</select>
+                <select value={season} onChange={(event) => changeSeason(event.target.value)} className="ml-3 rounded-lg border border-white/15 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-red-400">{Array.from({ length: Math.max(10, season) }, (_, index) => index + 1).map((value) => <option key={value} value={value}>Season {value}</option>)}</select>
               </label>
               <div className="flex gap-2">
                 <button type="button" onClick={previousEpisode} className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-2 text-xs hover:border-red-400/60"><ChevronLeft className="h-4 w-4" /> Previous</button>
