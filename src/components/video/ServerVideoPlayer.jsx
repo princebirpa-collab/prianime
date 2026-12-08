@@ -233,11 +233,11 @@ export default function ServerVideoPlayer({ src, title, animeId, startAt = 0, on
       <div role="group" aria-label="Playback server" className="flex flex-wrap items-center gap-2">
         <span className="mr-1 text-xs text-muted-foreground">Server</span>
         {[
-          { id: "vidstuck", label: "VidStuck · Main" },
-          { id: "anikoto", label: "MegaPlay · Anikoto" },
-          { id: "videasy", label: "Videasy · Alternate" },
-          { id: "vidrift", label: "Vidrift · 2nd Alternate" },
-          { id: "zplayer", label: "Z-Player · Last" },
+          { id: "vidstuck", label: "PB1 · VidStuck" },
+          { id: "zplayer", label: "PB2 · Z-Player" },
+          { id: "anikoto", label: "PB3 · MegaPlay / AniKoto" },
+          { id: "videasy", label: "PB4 · Videasy" },
+          { id: "vidrift", label: "PB5 · Vidrift" },
         ].map((item) => (
           <button key={item.id} type="button" aria-pressed={server === item.id} onClick={() => switchServer(item.id)} className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${server === item.id ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground hover:border-primary/60 hover:text-primary"}`}>{item.label}</button>
         ))}
