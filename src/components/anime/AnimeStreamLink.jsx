@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Play } from "lucide-react";
 import useAnimeSource from "@/components/video/useAnimeSource";
+import { getResumeTarget } from "@/player/watchHistory";
 
 export default function AnimeStreamLink({ anime }) {
   const navigate = useNavigate();
@@ -10,25 +11,36 @@ export default function AnimeStreamLink({ anime }) {
 
   const openAllServers = () => {
     if (!validCatalogueId) return;
+    const tmdbId = String(source.data?.tmdbId || "").trim();
+    if (/^\d+$/.test(tmdbId)) {
+      const type = source.data?.mediaType === "movie" ? "movie" : "tv";
+      const history = getResumeTarget(type, tmdbId);
+      const params = new URLSearchParams({
+        type,
+        id: tmdbId,
+        title: anime.display || anime.titleRomaji || "Anime",
+        poster: anime.cover || "",
+      });
+      if (type === "tv") {
+        params.set("season", String(history?.season || Math.max(1, Number(source.data.season) || 1)));
+        params.set("episode", String(history?.episode || Math.max(1, 1 + (Number(source.data.episodeOffset) || 0))));
+      }
+      if (history?.serverKey) params.set("server", history.serverKey);
+      navigate(`/player?${params.toString()}`);
+      return;
+    }
     const params = new URLSearchParams({ anime: animeId });
     if (source.data?.mediaType === "tv") {
-      params.set("season", String(Math.max(0, Number(source.data.season) || 1)));
+      params.set("season", String(Math.max(1, Number(source.data.season) || 1)));
       params.set("episode", String(Math.max(1, 1 + (Number(source.data.episodeOffset) || 0))));
     }
-    // Keep playback inside the established anime screening route. Its
-    // ServerVideoPlayer owns the unified VidStuck/alternate-provider bar.
     navigate(`/watch?${params.toString()}`);
   };
 
   return (
-    <button
-      type="button"
-      onClick={openAllServers}
-      disabled={!validCatalogueId}
-      className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
-    >
+    <button type="button" onClick={openAllServers} disabled={!validCatalogueId || source.isLoading} className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60">
       <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-      Watch anime
+      {source.data?.tmdbId && getResumeTarget(source.data.mediaType === "movie" ? "movie" : "tv", source.data.tmdbId) ? "Continue Watching" : "Watch anime"}
     </button>
   );
 }
