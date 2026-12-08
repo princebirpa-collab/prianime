@@ -44,7 +44,7 @@ function resumeUrl(row) {
   const episode = Number(row.actual_episode || row.episode) || 0;
   if (episode > 0) {
     const params = new URLSearchParams({ anime: String(row.ref_id), season: String(Number(row.season) || 1), episode: String(episode) });
-    return `/watch?${params.toString()}`;
+    return `/player?${params.toString()}`;
   }
   return row.link || `/anime/${encodeURIComponent(row.ref_id)}`;
 }
