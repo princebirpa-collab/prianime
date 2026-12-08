@@ -168,7 +168,11 @@ export default function Player() {
     const next = new URLSearchParams(params);
     next.set("server", key);
     setParams(next);
-    saveHistory();
+    upsertContinueWatching({
+      type, tmdbId, season, episode, serverKey: key,
+      positionSec: positionRef.current, durationSec: durationRef.current,
+      title, posterPath,
+    });
   };
 
   const changeSeason = (nextSeason) => updateEpisode(positive(nextSeason, 1), 1);
