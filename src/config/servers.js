@@ -13,7 +13,9 @@ export const PLAYER_SERVERS = [
     key: "nxsha",
     label: "Server 6 (Hindi • Dual Audio)",
     host: "https://nxsha.space",
-    sandbox: "allow-scripts allow-same-origin allow-forms allow-presentation",
+    // NXSHA's published iframe example does not require a sandbox attribute.
+    // Keep the provider's own scripts/storage permissions intact.
+    sandbox: null,
     buildUrl: (type, tmdbId, season, episode) =>
       type === "movie"
         ? `https://nxsha.space/embed/movie/${encodeURIComponent(tmdbId)}?lang=hi&disable_app_ad=true`
