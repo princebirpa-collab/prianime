@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Search, Loader2, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/common/PageHeader";
 import VideoCard from "@/components/video/VideoCard";
 import VidstuckSource from "@/components/video/VidstuckSource";
 import ThirdPartySourcePlayer from "@/components/video/ThirdPartySourcePlayer";
-import AnimeScreening from "@/components/video/AnimeScreening";
 import EmptyState from "@/components/common/EmptyState";
 import { listProgress } from "@/lib/library";
 import { percent } from "@/lib/format";
@@ -58,7 +57,7 @@ export default function Videos() {
       .catch(() => setProgress({}));
   }, [animeId]);
 
-  if (animeId) return <AnimeScreening key={animeId} animeId={animeId} />;
+  if (animeId) return <Navigate to={`/player?${params.toString()}`} replace />;
 
   return (
     <div className="pb-16">
