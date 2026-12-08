@@ -149,13 +149,17 @@ export default function Player() {
     next.set("id", tmdbId);
     next.set("season", String(nextSeason));
     next.set("episode", String(nextEpisode));
-    if (selectedServer) next.set("server", selectedServer.key);
+    const nextRecord = getEpisodeRecord("tv", tmdbId, nextSeason, nextEpisode);
+    const nextServers = getAvailableServers(nextRecord);
+    const nextServerKey = nextServers.some((server) => server.key === serverKey) ? serverKey : "elfura";
+    next.set("server", nextServerKey);
+    setServerKey(nextServerKey);
     setParams(next);
     positionRef.current = 0;
     durationRef.current = 0;
     upsertContinueWatching({
       type: "tv", tmdbId, season: nextSeason, episode: nextEpisode,
-      serverKey: selectedServer?.key || "elfura", positionSec: 0, durationSec: 0,
+      serverKey: nextServerKey, positionSec: 0, durationSec: 0,
       title, posterPath,
     });
   };
