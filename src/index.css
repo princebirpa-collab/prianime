@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600;6..96,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -570,7 +572,6 @@ body::after { display:none !important; }
 
 
 /* Editorial magazine direction: typography, borders, restrained color and asymmetry */
-@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600;6..96,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
 :root { --font-heading:'Bodoni Moda',Georgia,serif; --font-display:'Bodoni Moda',Georgia,serif; --font-body:'IBM Plex Sans',system-ui,sans-serif; }
 body, #root { background:#06050B!important; font-family:'IBM Plex Sans',system-ui,sans-serif!important; }
 * { border-radius:inherit; }
