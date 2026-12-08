@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import useAnimeSource from "@/components/video/useAnimeSource";
 import { Play, ChevronLeft, ChevronRight } from "lucide-react";
 import ServerSelector from "@/components/ServerSelector";
 import { getEpisodeRecord } from "@/player/episodeData";
@@ -23,10 +24,15 @@ function readBool(key, fallback) {
 
 export default function Player() {
   const [params, setParams] = useSearchParams();
-  const type = params.get("type") === "tv" ? "tv" : "movie";
-  const tmdbId = String(params.get("id") || "").trim();
-  const season = type === "tv" ? positive(params.get("season"), 1) : 0;
-  const episode = type === "tv" ? positive(params.get("episode"), 1) : 0;
+  const animeId = String(params.get("anime") || "").trim();
+  const animeSource = useAnimeSource(animeId);
+  const resolvedType = animeSource.data?.mediaType === "movie" ? "movie" : "tv";
+  const type = params.get("type") === "movie" || params.get("type") === "tv"
+    ? params.get("type")
+    : resolvedType;
+  const tmdbId = String(params.get("id") || animeSource.data?.tmdbId || "").trim();
+  const season = type === "tv" ? positive(params.get("season"), positive(animeSource.data?.season, 1)) : 0;
+  const episode = type === "tv" ? positive(params.get("episode"), Math.max(1, 1 + (Number(animeSource.data?.episodeOffset) || 0))) : 0;
   const title = params.get("title") || "PRI-ANI-ANIME";
   const posterPath = params.get("poster") || "";
   const episodeRecord = useMemo(() => getEpisodeRecord(type, tmdbId, season, episode), [type, tmdbId, season, episode]);
