@@ -3,6 +3,7 @@ import VidstuckPlayer from "@/components/video/VidstuckPlayer";
 import AnikotoBackup from "@/components/video/AnikotoBackup";
 import EmbedIframe from "@/components/video/EmbedIframe";
 import { parseVidstuckUrl } from "@/components/video/vidstuckUrls";
+import { getPlayerUrls } from "@/config/servers";
 
 function buildVideasyUrl(source, episodePicker = false) {
   const id = String(source?.tmdbId || "").trim();
@@ -45,6 +46,23 @@ function buildVidriftUrl(source, title, animeId) {
   url.searchParams.set("brandColor", "dc2626");
   url.searchParams.set("exit", "1");
   return url.href;
+}
+
+function ConfiguredEmbedPanel({ server, source, title }) {
+  const [loading, setLoading] = useState(true);
+  const type = source.mediaType === "tv" ? "tv" : "movie";
+  const url = server.buildUrl(type, source.tmdbId, source.season || 1, source.episode || 1);
+  useEffect(() => setLoading(true), [url]);
+  return (
+    <section className="space-y-3 rounded-xl border border-border bg-card/40 p-3 sm:p-4" aria-label={server.label}>
+      <p className="text-sm font-semibold text-foreground">{server.label}</p>
+      <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-black">
+        {loading && <div className="absolute inset-0 z-10 grid place-items-center bg-black text-xs text-white/60">Loading provider…</div>}
+        <iframe key={url} src={url} title={server.label + " — " + (title || "Anime")} className="absolute inset-0 h-full w-full border-0" allowFullScreen allow="autoplay; encrypted-media; fullscreen; picture-in-picture" {...(server.sandbox ? { sandbox: server.sandbox } : {})} onLoad={() => setLoading(false)} referrerPolicy="strict-origin-when-cross-origin" />
+      </div>
+      <p className="text-[10px] text-muted-foreground">If this provider does not work, select another provider above.</p>
+    </section>
+  );
 }
 
 function VidriftPanel({ source, title, animeId, startAt = 0, onProgress, onEpisodeChange }) {
@@ -238,6 +256,8 @@ export default function ServerVideoPlayer({ src, title, animeId, startAt = 0, on
           { id: "anikoto", label: "PB3 · MegaPlay / AniKoto" },
           { id: "videasy", label: "PB4 · Videasy" },
           { id: "vidrift", label: "PB5 · Vidrift" },
+          { id: "roxy", label: "PB6 · Server 4" },
+          { id: "nxsha", label: "PB7 · Server 6" },
         ].map((item) => (
           <button key={item.id} type="button" aria-pressed={server === item.id} onClick={() => switchServer(item.id)} className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${server === item.id ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground hover:border-primary/60 hover:text-primary"}`}>{item.label}</button>
         ))}
@@ -250,7 +270,9 @@ export default function ServerVideoPlayer({ src, title, animeId, startAt = 0, on
             ? <VideasyPanel source={videasySource} title={title} />
             : server === "vidrift"
               ? <VidriftPanel source={videasySource} title={title} animeId={animeId} startAt={resume?.src === src ? resume.position : startAt} onProgress={rememberProgress} onEpisodeChange={onEpisodeChange} />
-              : <section className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground" aria-label="Z-Player"><p className="font-semibold text-foreground">Z-Player selected</p><p className="mt-2">This server slot is ready for a verified, authorized video source to be configured.</p></section>}
+              : server === "roxy" || server === "nxsha"
+                ? <ConfiguredEmbedPanel server={getPlayerUrls(source.mediaType, source.tmdbId, season, episode)[server === "roxy" ? 0 : 1]} source={videasySource} title={title} />
+                : <section className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground" aria-label="Z-Player"><p className="font-semibold text-foreground">Z-Player selected</p><p className="mt-2">This server slot is ready for a verified, authorized video source to be configured.</p></section>}
     </div>
   );
 }
