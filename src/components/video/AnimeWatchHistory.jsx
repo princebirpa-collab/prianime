@@ -83,8 +83,7 @@ export default function AnimeWatchHistory() {
               season: String(Number(row.season) || 1),
               episode: String(episode || 1),
             });
-            const target = episode > 0
-              ? `/watch?${params.toString()}`
+            const target = `/player?${params.toString()}`
               : row.link || `/anime/${encodeURIComponent(row.ref_id)}`;
             return (
               <Link key={row.id} to={target} className="group flex min-w-0 gap-3 rounded-xl border border-border/50 bg-background/45 p-3 transition hover:border-primary/50">
