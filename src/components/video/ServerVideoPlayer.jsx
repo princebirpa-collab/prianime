@@ -222,7 +222,7 @@ export default function ServerVideoPlayer({ src, title, animeId, startAt = 0, on
   } : null);
   const videasySource = source ? { ...source, season, episode, episodeOffset: match?.episodeOffset ?? source.episodeOffset ?? 0 } : null;
   const [searchParams, setSearchParams] = useSearchParams();
-  const serverOptions = ["vidstuck", "zplayer", "anikoto", "videasy", "vidrift", "roxy", "nxsha"];
+  const serverOptions = ["vidstuck", "anikoto", "videasy", "vidrift", "roxy", "nxsha"];
   const requestedServer = Number.parseInt(searchParams.get("server") || "0", 10);
   const initialServer = Number.isInteger(requestedServer) && requestedServer >= 0 && requestedServer < serverOptions.length
     ? serverOptions[requestedServer] : "vidstuck";
@@ -242,7 +242,6 @@ export default function ServerVideoPlayer({ src, title, animeId, startAt = 0, on
   }, [pickerOpen]);
   const serverItems = [
     { id: "vidstuck", label: "VidStuck", sublabel: "Primary player", badge: "PB1" },
-    { id: "zplayer", label: "Z-Player", sublabel: "Alternate player", badge: "PB2" },
     { id: "anikoto", label: "MegaPlay / AniKoto", sublabel: "Anime catalogue", badge: "PB3" },
     { id: "videasy", label: "Videasy", sublabel: "Alternate embed", badge: "PB4" },
     { id: "vidrift", label: "Vidrift", sublabel: "Alternate embed", badge: "PB5" },
@@ -344,7 +343,7 @@ export default function ServerVideoPlayer({ src, title, animeId, startAt = 0, on
               ? <VidriftPanel source={videasySource} title={title} animeId={animeId} startAt={resume?.src === src ? resume.position : startAt} onProgress={rememberProgress} onEpisodeChange={onEpisodeChange} />
               : server === "roxy" || server === "nxsha"
                 ? <ConfiguredEmbedPanel server={getPlayerUrls(source.mediaType, source.tmdbId, season, episode)[server === "roxy" ? 0 : 1]} source={videasySource} title={title} />
-                : <section className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground" aria-label="Z-Player"><p className="font-semibold text-foreground">Z-Player selected</p><p className="mt-2">This server slot is ready for a verified, authorized video source to be configured.</p></section>}
+                : <section className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground" aria-label="Provider unavailable"><p className="font-semibold text-foreground">Provider unavailable</p><p className="mt-2">Choose another configured provider.</p></section>}
     </div>
   );
 }
