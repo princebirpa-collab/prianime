@@ -227,6 +227,42 @@ export default function ServerVideoPlayer({ src, title, animeId, startAt = 0, on
   const initialServer = Number.isInteger(requestedServer) && requestedServer >= 0 && requestedServer < serverOptions.length
     ? serverOptions[requestedServer] : "vidstuck";
   const [server, setServer] = useState(initialServer);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerSearch, setPickerSearch] = useState("");
+  const [focusedServer, setFocusedServer] = useState(initialServer);
+  const pickerRef = useRef(null);
+  const pickerOptions = useRef([]);
+  useEffect(() => {
+    if (!pickerOpen) return undefined;
+    const outside = (event) => { if (!pickerRef.current?.contains(event.target)) setPickerOpen(false); };
+    const escape = (event) => { if (event.key === "Escape") setPickerOpen(false); };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
+  }, [pickerOpen]);
+  const serverItems = [
+    { id: "vidstuck", label: "VidStuck", sublabel: "Primary player", badge: "PB1" },
+    { id: "zplayer", label: "Z-Player", sublabel: "Alternate player", badge: "PB2" },
+    { id: "anikoto", label: "MegaPlay / AniKoto", sublabel: "Anime catalogue", badge: "PB3" },
+    { id: "videasy", label: "Videasy", sublabel: "Alternate embed", badge: "PB4" },
+    { id: "vidrift", label: "Vidrift", sublabel: "Alternate embed", badge: "PB5" },
+    { id: "roxy", label: "Server 4", sublabel: "Original language", badge: "PB6" },
+    { id: "nxsha", label: "Server 6", sublabel: "Hindi · Dual audio", badge: "PB7" },
+  ];
+  const filteredServerItems = serverItems.filter((item) => [item.label, item.sublabel, item.badge].join(" ").toLowerCase().includes(pickerSearch.trim().toLowerCase()));
+  const handlePickerKeys = (event) => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const current = filteredServerItems.findIndex((item) => item.id === focusedServer);
+    let next = current < 0 ? 0 : current;
+    if (event.key === "ArrowDown") next = Math.min(filteredServerItems.length - 1, next + 1);
+    if (event.key === "ArrowUp") next = Math.max(0, next - 1);
+    if (event.key === "Home") next = 0;
+    if (event.key === "End") next = filteredServerItems.length - 1;
+    const item = filteredServerItems[next];
+    if (item) { setFocusedServer(item.id); pickerOptions.current[item.id]?.focus(); }
+  };
+
   useEffect(() => {
     const index = Number.parseInt(searchParams.get("server") || "0", 10);
     if (Number.isInteger(index) && index >= 0 && index < serverOptions.length) {
@@ -274,20 +310,30 @@ export default function ServerVideoPlayer({ src, title, animeId, startAt = 0, on
 
   return (
     <div className="space-y-3">
-      <div role="group" aria-label="Playback server" className="flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-xs text-muted-foreground">Server</span>
-        {[
-          { id: "vidstuck", label: "PB1 · VidStuck" },
-          { id: "zplayer", label: "PB2 · Z-Player" },
-          { id: "anikoto", label: "PB3 · MegaPlay / AniKoto" },
-          { id: "videasy", label: "PB4 · Videasy" },
-          { id: "vidrift", label: "PB5 · Vidrift" },
-          { id: "roxy", label: "PB6 · Server 4" },
-          { id: "nxsha", label: "PB7 · Server 6" },
-        ].map((item) => (
-          <button key={item.id} type="button" aria-pressed={server === item.id} onClick={() => switchServer(item.id)} className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${server === item.id ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground hover:border-primary/60 hover:text-primary"}`}>{item.label}</button>
-        ))}
-      </div>
+      <section ref={pickerRef} className="relative">
+        <div className="flex min-h-12 items-center gap-3 border-y border-border/70 py-2">
+          <span className="hidden shrink-0 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground sm:block">Provider</span>
+          <div className="flex min-w-0 flex-1 snap-x items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <button type="button" onClick={() => { setFocusedServer(server); setPickerOpen(true); }} className="shrink-0 snap-start rounded-full border border-red-500/60 bg-gradient-to-r from-red-950 via-red-900/70 to-background px-4 py-2 text-xs font-bold text-foreground shadow-[0_0_18px_rgba(220,38,38,0.22)] ring-1 ring-red-400/20 transition hover:shadow-[0_0_24px_rgba(220,38,38,0.38)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400">
+              {serverItems.find((item) => item.id === server)?.badge} · {serverItems.find((item) => item.id === server)?.label}
+            </button>
+            {serverItems.slice(0, 3).map((item) => item.id !== server && <button key={item.id} type="button" onClick={() => switchServer(item.id)} className="shrink-0 snap-start rounded-full border border-border bg-card/70 px-3.5 py-2 text-xs font-medium text-muted-foreground transition hover:border-red-400/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400">{item.badge}{item.id === "vidstuck" ? <span className="ml-2 rounded-full bg-muted px-1.5 py-0.5 text-[9px] uppercase tracking-wider">Main</span> : ""}</button>)}
+          </div>
+          <button type="button" onClick={() => { setFocusedServer(server); setPickerOpen((open) => !open); }} aria-expanded={pickerOpen} aria-controls="anime-provider-list" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-card/70 px-3.5 py-2.5 text-[11px] font-semibold text-foreground/85 transition hover:border-red-400/60 hover:bg-red-950/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400">All Servers ({serverItems.length})<span className={`transition-transform duration-200 ${pickerOpen ? "rotate-180" : ""}`}>⌄</span></button>
+        </div>
+        {pickerOpen && <>
+          <button type="button" aria-label="Close provider picker" onClick={() => setPickerOpen(false)} className="fixed inset-0 z-40 bg-black/65 backdrop-blur-[2px] sm:hidden" />
+          <div id="anime-provider-list" role="dialog" aria-modal="true" aria-label="Choose playback provider" className="fixed inset-x-0 bottom-0 z-50 max-h-[78vh] overflow-y-auto rounded-t-2xl border border-border bg-[#0b0b0e] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-18px_60px_rgba(0,0,0,0.7)] sm:absolute sm:inset-x-0 sm:bottom-auto sm:top-full sm:mt-3 sm:max-h-[min(70vh,560px)] sm:rounded-xl sm:p-5">
+            <div className="mb-4 flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.22em] text-red-400">Playback sources</p><h3 className="mt-1 text-base font-semibold text-white">All Servers <span className="text-white/40">({serverItems.length})</span></h3></div><button type="button" onClick={() => setPickerOpen(false)} aria-label="Close server list" className="rounded-full border border-white/10 px-3 py-2 text-sm text-white/70 hover:border-red-400/50">Close</button></div>
+            {serverItems.length > 8 && <label className="mb-4 flex items-center gap-2 rounded-lg border border-white/10 bg-black/40 px-3 py-2.5 focus-within:border-red-400/60"><span className="text-white/40">⌕</span><input value={pickerSearch} onChange={(event) => setPickerSearch(event.target.value)} placeholder="Search providers…" className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/30" /></label>}
+            <div role="listbox" aria-label="Available providers" onKeyDown={handlePickerKeys} className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredServerItems.map((item) => { const active = server === item.id; return <button key={item.id} ref={(node) => { pickerOptions.current[item.id] = node; }} type="button" role="option" aria-selected={active} tabIndex={focusedServer === item.id ? 0 : -1} onFocus={() => setFocusedServer(item.id)} onClick={() => { switchServer(item.id); setPickerOpen(false); setPickerSearch(""); }} className={`group flex min-h-[76px] items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 ${active ? "border-red-500/70 bg-gradient-to-r from-red-950/65 to-zinc-950 shadow-[0_0_22px_rgba(220,38,38,0.16)]" : "border-white/10 bg-white/[0.025] hover:border-white/25 hover:bg-white/[0.055]"}`}><span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 bg-black/40"><span className="text-[10px] font-bold text-white/65">{item.badge}</span>{active && <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-red-500 text-[10px] text-white">✓</span>}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-white">{item.label}</span><span className="mt-1 block truncate text-[10px] text-white/40">{item.sublabel}</span></span>{active && <span className="rounded-full border border-red-400/30 bg-red-500/10 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-red-300">Active</span>}{item.id === "vidstuck" && !active && <span className="rounded-full border border-white/10 px-2 py-1 text-[9px] uppercase tracking-wider text-white/45">Main</span>}</button>; })}
+              {filteredServerItems.length === 0 && <p className="col-span-full rounded-lg border border-white/10 px-4 py-8 text-center text-sm text-white/45">No matching providers found.</p>}
+            </div>
+            <p className="mt-4 text-[10px] leading-5 text-white/35">Provider status is not exposed by the current player integrations. Select another provider if playback does not load.</p>
+          </div>
+        </>}
+      </section>
       {server === "vidstuck"
         ? <VidstuckPlayer src={src} startAt={resume?.src === src ? resume.position : startAt} onProgress={rememberProgress} />
         : server === "anikoto"
