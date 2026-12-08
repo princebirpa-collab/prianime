@@ -38,7 +38,7 @@ const GameHub = lazy(() => import('@/pages/GameHub'));
 
 const AuthenticatedApp = () => {
   const { pathname } = useLocation();
-  const normalizedPath = pathname.replace(/\\/+$/, '') || '/';
+  const normalizedPath = pathname.endsWith('/') && pathname.length > 1 ? pathname.slice(0, -1) : pathname;
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
   if (normalizedPath === '/player.php') {
     return <Suspense fallback={<div role="status" className="grid min-h-screen place-items-center bg-black text-sm text-white/70">Loading Abyss player…</div>}><Routes><Route path="/player.php" element={<AbyssPlayer />} /></Routes></Suspense>;
@@ -46,7 +46,7 @@ const AuthenticatedApp = () => {
   if (normalizedPath === '/player') {
     return <Suspense fallback={<div role="status" className="grid min-h-screen place-items-center bg-black text-sm text-white/70">Loading player…</div>}><Routes><Route path="/player" element={<Player />} /></Routes></Suspense>;
   }
-  if (window.location.pathname === '/about-owner') {
+  if (normalizedPath === '/about-owner') {
     return <Suspense fallback={<div role="status" className="grid min-h-[100dvh] place-items-center bg-[#05040b] text-sm text-white/70">Loading About Owner…</div>}><Routes><Route path="/about-owner" element={<AboutOwner />} /></Routes></Suspense>;
   }
   if (isLoadingPublicSettings || isLoadingAuth) return <div className="fixed inset-0 flex items-center justify-center"><div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div></div>;
