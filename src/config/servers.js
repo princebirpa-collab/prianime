@@ -23,10 +23,7 @@ export const PLAYER_SERVERS = [
 
 export function getPlayerUrls(type, tmdbId, season = 1, episode = 1) {
   return PLAYER_SERVERS.map((server) => ({
-    key: server.key,
-    label: server.label,
-    host: server.host,
-    sandbox: server.sandbox,
+    ...server,
     url: server.buildUrl(type, tmdbId, season, episode),
   }));
 }
