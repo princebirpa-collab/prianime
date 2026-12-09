@@ -1,5 +1,7 @@
 const buildAutoUrl = (host, path, params = "") => `${host}${path}${params}`;
 
+export const VIXSRC_ENABLED = false;
+
 export const SERVERS = [
   {
     key: "elfura",
@@ -118,10 +120,24 @@ export const SERVERS = [
     sandbox: null,
     buildUrl: (ep) => ep.streamhgCode ? `https://cybervynx.com/e/${encodeURIComponent(ep.streamhgCode)}` : "",
   },
+  {
+    key: "vixsrc",
+    label: "VixSrc",
+    badges: [],
+    status: "disabled",
+    resumeParam: null,
+    sandbox: null,
+    disabledReason:
+      "Disabled pending official provider documentation and authorization.",
+    buildUrl: () => "",
+  },
 ];
 
 export function getAvailableServers(ep) {
+  if (!ep) return [];
+
   return SERVERS.filter((server) => {
+    if (server.key === "vixsrc") return VIXSRC_ENABLED;
     if (server.key === "mystream") return Boolean(String(ep.mystreamHash || "").trim());
     if (server.key === "abyss") return Object.values(ep.abyssLinks || {}).some((value) => Boolean(String(value || "").trim()));
     if (server.key === "streamhg") return Boolean(String(ep.streamhgCode || "").trim());
