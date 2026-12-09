@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 
-export default function ServerSelector({ servers = [], activeKey, onSelect, mainKey = "elfura" }) {
+export default function ServerSelector({ servers = [], activeKey, onSelect, mainKey = "elfura", openRequest = 0 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [focusedKey, setFocusedKey] = useState(activeKey);
@@ -22,6 +22,10 @@ export default function ServerSelector({ servers = [], activeKey, onSelect, main
       [server.label, server.key, ...(server.badges || [])].join(" ").toLowerCase().includes(needle)
     );
   }, [servers, query]);
+
+  useEffect(() => {
+    if (openRequest > 0) setOpen(true);
+  }, [openRequest]);
 
   useEffect(() => {
     if (!open) return undefined;
