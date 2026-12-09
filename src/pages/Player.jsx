@@ -47,6 +47,7 @@ export default function Player() {
     try { return localStorage.getItem("player:defaultServerKey") || "elfura"; } catch { return "elfura"; }
   });
   const [playing, setPlaying] = useState(false);
+  const [serverPanelRequest, setServerPanelRequest] = useState(0);
   const [autoNext, setAutoNext] = useState(() => readBool("auto_next", true));
   const [autoSkip, setAutoSkip] = useState(() => readBool("auto_skip_intro_outro", false));
   const [audioLanguage, setAudioLanguage] = useState(() => {
@@ -215,7 +216,7 @@ export default function Player() {
       <div className="mx-auto w-full max-w-7xl">
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div><p className="text-[10px] font-semibold uppercase tracking-[.28em] text-amber-400">PRI-ANI-ANIME</p><h1 className="mt-1 text-xl font-semibold tracking-wide">{title}</h1></div>
-          <span className="rounded-full border border-white/10 px-3 py-1.5 text-[10px] uppercase tracking-wider text-white/50">{type === "tv" ? `Season ${season} · Episode ${episode}` : "Movie"}</span>
+          <div className="flex items-center gap-2"><button type="button" onClick={() => setServerPanelRequest((value) => value + 1)} className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[.04] px-3 py-2 text-xs font-semibold text-white/80 transition hover:border-amber-400/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"><ChevronLeft className="h-4 w-4" /> Back to servers</button><span className="rounded-full border border-white/10 px-3 py-1.5 text-[10px] uppercase tracking-wider text-white/50">{type === "tv" ? `Season ${season} · Episode ${episode}` : "Movie"}</span></div>
         </header>
 
         <section className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-black" aria-label="Video player">
@@ -236,7 +237,7 @@ export default function Player() {
           )}
         </section>
 
-        <ServerSelector servers={availableServers} activeKey={selectedServer?.key} onSelect={selectServer} mainKey="elfura" />
+        <ServerSelector servers={availableServers} activeKey={selectedServer?.key} onSelect={selectServer} mainKey="elfura" openRequest={serverPanelRequest} />
 
         {type === "tv" && (
           <section className="mt-6 rounded-xl border border-white/10 bg-white/[.025] p-4">
