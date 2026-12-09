@@ -1,5 +1,28 @@
 const buildAutoUrl = (host, path, params = "") => `${host}${path}${params}`;
 
+function buildVixSrcUrl(ep) {
+  if (!ep || typeof ep !== "object") return null;
+
+  const id = String(ep.tmdbId ?? "").trim();
+  if (!/^[1-9]\d{0,11}$/.test(id)) return null;
+
+  if (ep.type === "movie") {
+    return `https://vixsrc.to/movie/${encodeURIComponent(id)}`;
+  }
+
+  if (ep.type === "tv") {
+    const season = Number(ep.season);
+    const episode = Number(ep.episode);
+    if (!Number.isSafeInteger(season) || season <= 0) return null;
+    if (!Number.isSafeInteger(episode) || episode <= 0) return null;
+
+    return `https://vixsrc.to/tv/${encodeURIComponent(id)}/${encodeURIComponent(String(season))}/${encodeURIComponent(String(episode))}`;
+  }
+
+  // VixSrc publishes movie and TV embed routes, not an anime-specific route.
+  return null;
+}
+
 export const VIXSRC_ENABLED = false;
 
 export const SERVERS = [
@@ -126,11 +149,11 @@ export const SERVERS = [
     type: "iframe",
     badges: [],
     status: "disabled",
-    resumeParam: null,
+    resumeParam: "startAt",
     sandbox: null,
     disabledReason:
-      "Disabled pending official provider documentation and authorization.",
-    buildUrl: () => null,
+      "Disabled until a licensed test asset and provider authorization are verified.",
+    buildUrl: buildVixSrcUrl,
   },
 ];
 
@@ -138,7 +161,7 @@ export function getAvailableServers(ep) {
   if (!ep) return [];
 
   return SERVERS.filter((server) => {
-    if (server.key === "vixsrc") return true;
+    if (server.key === "vixsrc") return Boolean(buildVixSrcUrl(ep));
     if (server.key === "mystream") return Boolean(String(ep.mystreamHash || "").trim());
     if (server.key === "abyss") return Object.values(ep.abyssLinks || {}).some((value) => Boolean(String(value || "").trim()));
     if (server.key === "streamhg") return Boolean(String(ep.streamhgCode || "").trim());
