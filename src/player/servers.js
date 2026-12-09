@@ -138,7 +138,7 @@ export function getAvailableServers(ep) {
   if (!ep) return [];
 
   return SERVERS.filter((server) => {
-    if (server.key === "vixsrc") return VIXSRC_ENABLED;
+    if (server.key === "vixsrc") return true;
     if (server.key === "mystream") return Boolean(String(ep.mystreamHash || "").trim());
     if (server.key === "abyss") return Object.values(ep.abyssLinks || {}).some((value) => Boolean(String(value || "").trim()));
     if (server.key === "streamhg") return Boolean(String(ep.streamhgCode || "").trim());
