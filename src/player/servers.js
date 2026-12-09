@@ -123,13 +123,14 @@ export const SERVERS = [
   {
     key: "vixsrc",
     label: "VixSrc",
+    type: "iframe",
     badges: [],
     status: "disabled",
     resumeParam: null,
     sandbox: null,
     disabledReason:
       "Disabled pending official provider documentation and authorization.",
-    buildUrl: () => "",
+    buildUrl: () => null,
   },
 ];
 
