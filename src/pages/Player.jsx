@@ -60,9 +60,10 @@ export default function Player() {
 
   const historyServerKey = tmdbId ? getResumeTarget(type, tmdbId)?.serverKey : null;
   const desiredServerKey = params.get("server") || historyServerKey || serverKey;
-  const selectedServer = availableServers.find((server) => server.key === desiredServerKey)
-    || availableServers.find((server) => server.key === "elfura")
-    || availableServers[0];
+  const isSelectableServer = (server) => server && server.status !== "disabled" && typeof server.buildUrl === "function" && Boolean(server.buildUrl(episodeRecord));
+  const selectedServer = availableServers.find((server) => server.key === desiredServerKey && isSelectableServer(server))
+    || availableServers.find((server) => server.key === "elfura" && isSelectableServer(server))
+    || availableServers.find(isSelectableServer);
 
   const resumeEntry = getContinueWatching().find((row) =>
     row.type === type && String(row.tmdbId) === tmdbId
@@ -175,7 +176,7 @@ export default function Player() {
   };
 
   const selectServer = (key) => {
-    const candidate = availableServers.find((server) => server.key === key);
+    const candidate = availableServers.find((server) => server.key === key && isSelectableServer(server));
     if (!candidate) return;
     setServerKey(key);
     try { localStorage.setItem("player:defaultServerKey", key); } catch {}
