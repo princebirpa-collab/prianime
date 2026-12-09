@@ -8,5 +8,7 @@ export const base44 = createClient({
   token,
   functionsVersion,
   serverUrl: '',
-  appBaseUrl
+  appBaseUrl,
+  // The production app has no Base44 app ID configured; avoid broken /apps/undefined analytics POSTs.
+  analytics: { enabled: false }
 });
