@@ -222,10 +222,18 @@ export default function ServerVideoPlayer({ src, title, animeId, startAt = 0, on
   } : null);
   const videasySource = source ? { ...source, season, episode, episodeOffset: match?.episodeOffset ?? source.episodeOffset ?? 0 } : null;
   const [searchParams, setSearchParams] = useSearchParams();
+  // Keep provider identity stable in URLs. Older releases stored numeric
+  // positions with Z-Player in slot 2; decode those links using that original
+  // order so saved AniKoto/Videasy/Vidrift/Roxy/NXSHA choices are not shifted.
   const serverOptions = ["vidstuck", "anikoto", "videasy", "vidrift", "roxy", "nxsha"];
-  const requestedServer = Number.parseInt(searchParams.get("server") || "0", 10);
-  const initialServer = Number.isInteger(requestedServer) && requestedServer >= 0 && requestedServer < serverOptions.length
-    ? serverOptions[requestedServer] : "vidstuck";
+  const legacyServerOptions = ["vidstuck", "zplayer", "anikoto", "videasy", "vidrift", "roxy", "nxsha"];
+  const requestedServer = searchParams.get("server") || "vidstuck";
+  const legacyIndex = /^\d+$/.test(requestedServer) ? Number(requestedServer) : -1;
+  const initialServer = serverOptions.includes(requestedServer)
+    ? requestedServer
+    : legacyIndex >= 0 && legacyIndex < legacyServerOptions.length
+      ? (legacyServerOptions[legacyIndex] === "zplayer" ? "vidstuck" : legacyServerOptions[legacyIndex])
+      : "vidstuck";
   const [server, setServer] = useState(initialServer);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerSearch, setPickerSearch] = useState("");
@@ -263,19 +271,20 @@ export default function ServerVideoPlayer({ src, title, animeId, startAt = 0, on
   };
 
   useEffect(() => {
-    const index = Number.parseInt(searchParams.get("server") || "0", 10);
-    if (Number.isInteger(index) && index >= 0 && index < serverOptions.length) {
-      setServer(serverOptions[index]);
-    }
-  }, [searchParams]);
-  useEffect(() => {
-    const index = serverOptions.indexOf(server);
-    if (index >= 0 && searchParams.get("server") !== String(index)) {
+    const requested = searchParams.get("server") || "vidstuck";
+    const legacyIndex = /^\d+$/.test(requested) ? Number(requested) : -1;
+    const resolved = serverOptions.includes(requested)
+      ? requested
+      : legacyIndex >= 0 && legacyIndex < legacyServerOptions.length
+        ? (legacyServerOptions[legacyIndex] === "zplayer" ? "vidstuck" : legacyServerOptions[legacyIndex])
+        : "vidstuck";
+    setServer(resolved);
+    if (requested !== resolved) {
       const next = new URLSearchParams(searchParams);
-      next.set("server", String(index));
+      next.set("server", resolved);
       setSearchParams(next, { replace: true });
     }
-  }, [server, searchParams, setSearchParams]);
+  }, [searchParams, setSearchParams]);
   const progress = useRef(null);
   const [resume, setResume] = useState(null);
 
@@ -283,10 +292,9 @@ export default function ServerVideoPlayer({ src, title, animeId, startAt = 0, on
     if (next === server) return;
     if (next !== "vidstuck" && progress.current?.src === src) setResume(progress.current);
     setServer(next);
-    const index = serverOptions.indexOf(next);
-    if (index >= 0) {
+    if (serverOptions.includes(next)) {
       const params = new URLSearchParams(searchParams);
-      params.set("server", String(index));
+      params.set("server", next);
       setSearchParams(params);
     }
   };
