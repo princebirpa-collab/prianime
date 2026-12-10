@@ -4,12 +4,9 @@ import { Search, Loader2, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/common/PageHeader";
 import VideoCard from "@/components/video/VideoCard";
-import VidstuckSource from "@/components/video/VidstuckSource";
-import ThirdPartySourcePlayer from "@/components/video/ThirdPartySourcePlayer";
 import EmptyState from "@/components/common/EmptyState";
 import { listProgress } from "@/lib/library";
 import { percent } from "@/lib/format";
-
 
 export default function Videos() {
   const [params] = useSearchParams();
@@ -20,7 +17,6 @@ export default function Videos() {
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [progress, setProgress] = useState({});
-  const [showVidstuck, setShowVidstuck] = useState(() => new URLSearchParams(window.location.search).get("source") === "vidstuck");
 
   useEffect(() => {
     if (animeId) return;
@@ -66,14 +62,6 @@ export default function Videos() {
         title="Long-form screenings"
         description="Full episodes, original shorts and manhwa-style films published by creators — played from licensed sources only."
       >
-        <button
-          type="button"
-          aria-pressed={showVidstuck}
-          onClick={() => setShowVidstuck((visible) => !visible)}
-          className={`inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition ${showVidstuck ? "border-primary bg-primary/10 text-primary" : "border-border/70 text-muted-foreground hover:border-primary/60 hover:text-primary"}`}
-        >
-          Vidstuck source
-        </button>
         <a href="https://animesalt.cx/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-border/70 px-5 py-2.5 text-sm font-semibold text-muted-foreground transition hover:border-primary/60 hover:text-primary">AnimeSalt</a>
         <a href="https://anikotoapi.site/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-border/70 px-5 py-2.5 text-sm font-semibold text-muted-foreground transition hover:border-primary/60 hover:text-primary">AniKoto · Extra Backup</a>
         <Link
@@ -96,8 +84,6 @@ export default function Videos() {
       </PageHeader>
 
       <div className="mx-auto w-full max-w-[1600px] px-4 pt-8 sm:px-6 lg:px-10">
-        <ThirdPartySourcePlayer animeTitle="Choose an anime from the screening catalogue" />
-        {showVidstuck && <VidstuckSource />}
         {error ? (
           <EmptyState title="The theatre could not be loaded" body={error} />
         ) : loading ? (
