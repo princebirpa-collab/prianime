@@ -91,6 +91,28 @@ export const SERVERS = [
     },
   },
   {
+    key: "videasy",
+    label: "Videasy",
+    badges: ["Movie", "TV"],
+    status: "unknown",
+    resumeParam: null,
+    sandbox: null,
+    buildUrl: (ep) => {
+      const id = String(ep.tmdbId || "").trim();
+      if (!/^[1-9]\\d{0,11}$/.test(id)) return "";
+      if (ep.type === "movie") {
+        return `https://player.videasy.ws/embed/movie/${encodeURIComponent(id)}`;
+      }
+      if (ep.type === "tv") {
+        const season = Number(ep.season);
+        const episode = Number(ep.episode);
+        if (!Number.isSafeInteger(season) || season < 0 || !Number.isSafeInteger(episode) || episode < 1) return "";
+        return `https://player.videasy.ws/embed/tv/${encodeURIComponent(id)}/${season}/${episode}`;
+      }
+      return "";
+    },
+  },
+  {
     key: "vidstuck",
     label: "Hindi•English•Multi-language Ad Free",
     badges: ["Hindi", "English", "Ad Free"],
