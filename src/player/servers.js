@@ -29,7 +29,7 @@ function buildThugTvUrl(ep) {
   const rawId = ep.tmdbId ?? ep.tmdb_id ?? ep.id;
   if (typeof rawId !== "string" && typeof rawId !== "number") return null;
   const id = String(rawId).trim();
-  if (!/^[1-9]\\d{0,11}$/.test(id) || !Number.isSafeInteger(Number(id))) return null;
+  if (!/^[1-9]\d{0,11}$/.test(id) || !Number.isSafeInteger(Number(id))) return null;
   if (ep.type !== "movie" && ep.type !== "tv") return null;
 
   const positive = (value) => {
