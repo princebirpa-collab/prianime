@@ -99,7 +99,7 @@ export const SERVERS = [
     sandbox: null,
     buildUrl: (ep) => {
       const id = String(ep.tmdbId || "").trim();
-      if (!/^[1-9]\\d{0,11}$/.test(id)) return "";
+      if (!/^[1-9]\d{0,11}$/.test(id)) return "";
       if (ep.type === "movie") {
         return `https://player.videasy.ws/embed/movie/${encodeURIComponent(id)}`;
       }
