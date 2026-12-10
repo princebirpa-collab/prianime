@@ -67,6 +67,9 @@ function buildThugTvUrl(ep) {
     if (value === undefined || value === null || String(value).trim() === "") continue;
     if (validate(value)) url.searchParams.set(key, String(value).trim());
   }
+  // Match the confirmed standalone playback path while keeping the provider's
+  // own server selector available to viewers inside the iframe.
+  if (!url.searchParams.has("server")) url.searchParams.set("server", "falcon");
   return url.href;
 }
 
