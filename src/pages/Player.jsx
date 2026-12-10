@@ -26,12 +26,14 @@ export default function Player() {
   const [params, setParams] = useSearchParams();
   const animeId = String(params.get("anime") || "").trim();
   const validAnimeId = /^(?:[1-9]\d{0,8}|mal-[1-9]\d{0,11}|kitsu-[1-9]\d{0,11})$/.test(animeId);
-  const animeSource = useAnimeSource(validAnimeId ? animeId : "");
+  const suppliedTmdbId = String(params.get("id") || "").trim();
+  const hasSuppliedTmdbId = /^[1-9]\d{0,11}$/.test(suppliedTmdbId);
+  const animeSource = useAnimeSource(validAnimeId && !hasSuppliedTmdbId ? animeId : "");
   const resolvedType = animeSource.data?.mediaType === "movie" ? "movie" : "tv";
   const type = params.get("type") === "movie" || params.get("type") === "tv"
     ? params.get("type")
     : resolvedType;
-  const tmdbId = String(params.get("id") || animeSource.data?.tmdbId || "").trim();
+  const tmdbId = String(hasSuppliedTmdbId ? suppliedTmdbId : animeSource.data?.tmdbId || "").trim();
   const season = type === "tv" ? positive(params.get("season"), positive(animeSource.data?.season, 1)) : 0;
   const episode = type === "tv" ? positive(params.get("episode"), Math.max(1, 1 + (Number(animeSource.data?.episodeOffset) || 0))) : 0;
   const title = params.get("title") || "PRI-ANI-ANIME";
@@ -231,7 +233,7 @@ export default function Player() {
     if (type === "tv") updateEpisode(season, episode + 1);
   };
 
-  if (animeId && validAnimeId && animeSource.isPending) {
+  if (animeId && validAnimeId && !hasSuppliedTmdbId && animeSource.isPending) {
     return <main className="grid min-h-screen place-items-center bg-[#050508] px-5 text-white"><div className="text-center"><p className="text-xs uppercase tracking-[.25em] text-amber-400">PRI-ANI-ANIME PLAYER</p><h1 className="mt-4 text-2xl font-semibold">Preparing anime players…</h1><p className="mt-2 text-sm text-white/50">Matching this catalogue title to a verified movie or TV entry.</p></div></main>;
   }
 
