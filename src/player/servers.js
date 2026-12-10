@@ -23,6 +23,53 @@ function buildVixSrcUrl(ep) {
   return null;
 }
 
+
+function buildThugTvUrl(ep) {
+  if (!ep || typeof ep !== "object") return null;
+  const rawId = ep.tmdbId ?? ep.tmdb_id ?? ep.id;
+  if (typeof rawId !== "string" && typeof rawId !== "number") return null;
+  const id = String(rawId).trim();
+  if (!/^[1-9]\\d{0,11}$/.test(id) || !Number.isSafeInteger(Number(id))) return null;
+  if (ep.type !== "movie" && ep.type !== "tv") return null;
+
+  const positive = (value) => {
+    const number = Number(value);
+    return Number.isSafeInteger(number) && number > 0 ? number : 1;
+  };
+  const season = positive(ep.season);
+  const episode = positive(ep.episode);
+  const path = ep.type === "movie"
+    ? `/movie/${encodeURIComponent(id)}`
+    : `/tv/${encodeURIComponent(id)}/${encodeURIComponent(String(season))}/${encodeURIComponent(String(episode))}`;
+  const url = new URL(path, "https://embed.thugtv.cc");
+  const options = ep.thugtvOptions && typeof ep.thugtvOptions === "object" && !Array.isArray(ep.thugtvOptions)
+    ? ep.thugtvOptions
+    : {};
+
+  const allowed = {
+    color: (value) => /^[a-f0-9]{3}(?:[a-f0-9]{3})?$/i.test(String(value)),
+    theme: (value) => ["classic", "glass", "theater", "contrast"].includes(String(value)),
+    controls: (value) => ["compact", "standard", "large"].includes(String(value)),
+    timeline: (value) => ["slim", "standard", "bold"].includes(String(value)),
+    hideAfter: (value) => ["2", "4", "6"].includes(String(value)),
+    title: (value) => ["0", "1"].includes(String(value)),
+    poster: (value) => ["0", "1"].includes(String(value)),
+    t: (value) => String(value).trim() !== "" && Number.isFinite(Number(value)) && Number(value) >= 0,
+    sub: (value) => String(value) === "off" || /^[a-z]{2,3}(?:-[a-z0-9]+)?$/i.test(String(value)),
+    audio: (value) => /^[a-z]{2,3}(?:-[a-z0-9]+)?$/i.test(String(value)),
+    quality: (value) => ["auto", "1080", "720"].includes(String(value)),
+    server: (value) => ["velvet", "falcon", "citadel"].includes(String(value)),
+    episodes: (value) => ["0", "1"].includes(String(value)),
+    autonext: (value) => ["0", "1"].includes(String(value)),
+  };
+  for (const [key, validate] of Object.entries(allowed)) {
+    const value = options[key];
+    if (value === undefined || value === null || String(value).trim() === "") continue;
+    if (validate(value)) url.searchParams.set(key, String(value).trim());
+  }
+  return url.href;
+}
+
 export const VIXSRC_ENABLED = false;
 
 export const SERVERS = [
@@ -155,6 +202,17 @@ export const SERVERS = [
       "Disabled until a licensed test asset and provider authorization are verified.",
     buildUrl: buildVixSrcUrl,
   },
+  {
+    key: "thugtv",
+    label: "ThugTV",
+    badges: ["Movie", "TV"],
+    status: "unknown",
+    resumeParam: "t",
+    sandbox: null,
+    referrerPolicy: "origin",
+    allow: "autoplay; fullscreen; picture-in-picture; encrypted-media",
+    buildUrl: buildThugTvUrl,
+  },
 ];
 
 export function getAvailableServers(ep) {
@@ -162,6 +220,7 @@ export function getAvailableServers(ep) {
 
   return SERVERS.filter((server) => {
     if (server.key === "vixsrc") return VIXSRC_ENABLED && Boolean(buildVixSrcUrl(ep));
+    if (server.key === "thugtv") return Boolean(buildThugTvUrl(ep));
     if (server.key === "mystream") return Boolean(String(ep.mystreamHash || "").trim());
     if (server.key === "abyss") return Object.values(ep.abyssLinks || {}).some((value) => Boolean(String(value || "").trim()));
     if (server.key === "streamhg") return Boolean(String(ep.streamhgCode || "").trim());

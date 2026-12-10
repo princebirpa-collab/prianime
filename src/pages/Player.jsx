@@ -8,7 +8,7 @@ import { getAvailableServers } from "@/player/servers";
 import { getContinueWatching, getResumeTarget, upsertContinueWatching } from "@/player/watchHistory";
 
 const AUDIO_CODES = { hindi: "hin", tamil: "tam", telugu: "tel", bengali: "ben", malayalam: "mal", kannada: "kan", english: "eng", japanese: "jpn", korean: "kor" };
-const PROGRESS_ORIGINS = new Set(["https://embed.theogpiratebot.to", "https://tgvidx.lovable.app"]);
+const PROGRESS_ORIGINS = new Set(["https://embed.theogpiratebot.to", "https://tgvidx.lovable.app", "https://embed.thugtv.cc"]);
 
 function positive(value, fallback = 1) {
   const number = Number.parseInt(value, 10);
@@ -131,6 +131,37 @@ export default function Player() {
     if (!playing || !selectedServer) return undefined;
     const onMessage = (event) => {
       if (event.source !== frameRef.current?.contentWindow) return;
+      if (selectedServer.key === "thugtv") {
+        if (event.origin !== "https://embed.thugtv.cc" || !event.data || typeof event.data !== "object") return;
+        const data = event.data;
+        if (data.source !== "thugtv" || String(data.tmdbId ?? "") !== tmdbId || data.mediaType !== type) return;
+        if (data.type === "episode") {
+          const nextSeason = Number(data.season);
+          const nextEpisode = Number(data.episode);
+          if (type === "tv" && Number.isSafeInteger(nextSeason) && nextSeason > 0 && Number.isSafeInteger(nextEpisode) && nextEpisode > 0) {
+            updateEpisode(nextSeason, nextEpisode);
+          }
+          return;
+        }
+        if (!["play", "pause", "progress", "ended"].includes(data.type)) return;
+        if (type === "tv" && (Number(data.season) !== season || Number(data.episode) !== episode)) return;
+        const position = Number(data.currentTime);
+        const duration = Number(data.duration);
+        if (!Number.isFinite(position) || position < 0 || !Number.isFinite(duration) || duration <= 0 || position > duration) return;
+        positionRef.current = Math.floor(position);
+        durationRef.current = Math.floor(duration);
+        if (data.type === "pause" || data.type === "ended") {
+          saveHistory(positionRef.current, durationRef.current);
+        } else if (data.type === "progress") {
+          const now = Date.now();
+          if (now - lastProgressSave.current >= 5000) {
+            lastProgressSave.current = now;
+            saveHistory(positionRef.current, durationRef.current);
+          }
+        }
+        if (data.type === "ended" && autoNext && type === "tv") updateEpisode(season, episode + 1);
+        return;
+      }
       if (selectedServer.key === "mystream" && event.origin === "https://ravok.buzz") {
         if (event.data === "video_playback_completed" && autoNext && type === "tv") {
           updateEpisode(season, episode + 1);
@@ -232,7 +263,7 @@ export default function Player() {
               </div>
             </div>
           ) : playerUrl ? (
-            <iframe ref={frameRef} key={selectedServer.key + playerUrl} src={playerUrl} title={selectedServer.label} className="absolute inset-0 h-full w-full border-0" allowFullScreen allow="autoplay; encrypted-media; fullscreen; picture-in-picture" {...(selectedServer.sandbox ? { sandbox: selectedServer.sandbox } : {})} referrerPolicy="no-referrer" />
+            <iframe ref={frameRef} key={selectedServer.key + playerUrl} src={playerUrl} title={selectedServer.label} className="absolute inset-0 h-full w-full border-0" allowFullScreen allow={selectedServer.allow || "autoplay; encrypted-media; fullscreen; picture-in-picture"} {...(selectedServer.sandbox ? { sandbox: selectedServer.sandbox } : {})} referrerPolicy={selectedServer.referrerPolicy || "no-referrer"} />
           ) : (
             <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/60">This server has no valid URL for this episode. Select another server.</div>
           )}

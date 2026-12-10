@@ -42,5 +42,8 @@ export function getEpisodeRecord(type, tmdbId, season = 0, episode = 0) {
     mystreamHash: validProviderCode(record.mystreamHash),
     streamhgCode: validProviderCode(record.streamhgCode),
     abyssLinks: Object.fromEntries(Object.entries(record.abyssLinks || {}).filter(([, value]) => validProviderCode(value))),
+    ...(record.thugtvOptions && typeof record.thugtvOptions === "object" && !Array.isArray(record.thugtvOptions)
+      ? { thugtvOptions: record.thugtvOptions }
+      : {}),
   };
 }
