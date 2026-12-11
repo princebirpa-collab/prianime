@@ -270,7 +270,11 @@ export default function Player() {
     else next.delete("id");
     next.set("season", String(nextSeason));
     next.set("episode", String(nextEpisode));
-    const nextRecord = getEpisodeRecord("tv", tmdbId, nextSeason, nextEpisode);
+    const nextRecord = {
+      ...getEpisodeRecord("tv", tmdbId, nextSeason, nextEpisode),
+      anilistId: directAniListId,
+      title,
+    };
     const nextServers = getAvailableServers(nextRecord);
     const nextServerKey = nextServers.some((server) => server.key === serverKey) ? serverKey : "elfura";
     next.set("server", nextServerKey);
