@@ -28,7 +28,7 @@ export default function Player() {
   const validAnimeId = /^(?:[1-9]\d{0,8}|mal-[1-9]\d{0,11}|kitsu-[1-9]\d{0,11})$/.test(animeId);
   const suppliedTmdbId = String(params.get("id") || "").trim();
   const hasSuppliedTmdbId = /^[1-9]\d{0,11}$/.test(suppliedTmdbId);
-  const animeSource = useAnimeSource(validAnimeId && !hasSuppliedTmdbId ? animeId : "");
+  const animeSource = useAnimeSource(validAnimeId && !hasSuppliedTmdbId && !/^[1-9]\\d{0,8}$/.test(animeId) ? animeId : "");
   const resolvedType = animeSource.data?.mediaType === "movie" ? "movie" : "tv";
   const type = params.get("type") === "movie" || params.get("type") === "tv"
     ? params.get("type")
@@ -266,7 +266,8 @@ export default function Player() {
   const updateEpisode = (nextSeason, nextEpisode) => {
     const next = new URLSearchParams(params);
     next.set("type", "tv");
-    next.set("id", tmdbId);
+    if (!directAniListId) next.set("id", tmdbId);
+    else next.delete("id");
     next.set("season", String(nextSeason));
     next.set("episode", String(nextEpisode));
     const nextRecord = getEpisodeRecord("tv", tmdbId, nextSeason, nextEpisode);
@@ -309,7 +310,7 @@ export default function Player() {
     if (type === "tv") updateEpisode(season, episode + 1);
   };
 
-  if (animeId && validAnimeId && !hasSuppliedTmdbId && animeSource.isPending) {
+  if (animeId && validAnimeId && !hasSuppliedTmdbId && !directAniListId && animeSource.isPending) {
     return <main className="grid min-h-screen place-items-center bg-[#050508] px-5 text-white"><div className="text-center"><p className="text-xs uppercase tracking-[.25em] text-amber-400">PRI-ANI-ANIME PLAYER</p><h1 className="mt-4 text-2xl font-semibold">Preparing anime players…</h1><p className="mt-2 text-sm text-white/50">Matching this catalogue title to a verified movie or TV entry.</p></div></main>;
   }
 
