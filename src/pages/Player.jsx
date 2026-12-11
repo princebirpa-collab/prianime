@@ -119,7 +119,9 @@ export default function Player() {
   useEffect(() => {
     if (!selectedServer) return;
     if (serverKey !== selectedServer.key) setServerKey(selectedServer.key);
-    try { localStorage.setItem("player:defaultServerKey", selectedServer.key); } catch {}
+    if (!directAniListId) {
+      try { localStorage.setItem("player:defaultServerKey", selectedServer.key); } catch {}
+    }
     const next = new URLSearchParams(params);
     if (next.get("server") !== selectedServer.key) {
       next.set("server", selectedServer.key);
@@ -293,7 +295,9 @@ export default function Player() {
     const candidate = availableServers.find((server) => server.key === key && isSelectableServer(server));
     if (!candidate) return;
     setServerKey(key);
-    try { localStorage.setItem("player:defaultServerKey", key); } catch {}
+    if (!directAniListId) {
+      try { localStorage.setItem("player:defaultServerKey", key); } catch {}
+    }
     const next = new URLSearchParams(params);
     next.set("server", key);
     setParams(next);
