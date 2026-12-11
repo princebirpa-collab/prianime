@@ -108,13 +108,13 @@ export default function Player() {
     return url.href;
   }, [rawPlayerUrl, resumeSeconds, selectedServer]);
 
-  const saveHistory = useCallback((positionSec = positionRef.current, durationSec = durationRef.current) => {
+  const saveHistory = useCallback((positionSec = (positionRef.current || resumeSeconds), durationSec = (durationRef.current || resumeEntry?.durationSec || 0)) => {
     if (!tmdbId || !selectedServer) return;
     upsertContinueWatching({
       type, tmdbId, season, episode, serverKey: selectedServer.key,
       positionSec, durationSec, title, posterPath,
     });
-  }, [type, tmdbId, season, episode, selectedServer, title, posterPath]);
+  }, [type, tmdbId, season, episode, selectedServer, title, posterPath, resumeSeconds, resumeEntry?.durationSec]);
 
   useEffect(() => {
     if (!selectedServer) return;
