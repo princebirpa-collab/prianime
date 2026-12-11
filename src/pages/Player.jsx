@@ -164,6 +164,15 @@ export default function Player() {
         if (event.origin !== "https://embed.thugtv.cc" || !event.data || typeof event.data !== "object") return;
         const data = event.data;
         if (data.source !== "thugtv" || String(data.tmdbId ?? "") !== tmdbId || data.mediaType !== type) return;
+        if (data.type === "episode") {
+          const nextSeason = Number(data.season);
+          const nextEpisode = Number(data.episode);
+          if (type === "tv" && Number.isSafeInteger(nextSeason) && nextSeason > 0 && Number.isSafeInteger(nextEpisode) && nextEpisode > 0) {
+            updateEpisode(nextSeason, nextEpisode);
+          }
+          return;
+        }
+        if (type === "tv" && (Number(data.season) !== season || Number(data.episode) !== episode)) return;
         if (data.type === "blocked" || data.type === "unavailable") {
           const reason = String(data.reason || "").toLowerCase();
           if (data.type === "unavailable") {
@@ -174,15 +183,6 @@ export default function Player() {
           return;
         }
         setProviderNotice("");
-        if (data.type === "episode") {
-          const nextSeason = Number(data.season);
-          const nextEpisode = Number(data.episode);
-          if (type === "tv" && Number.isSafeInteger(nextSeason) && nextSeason > 0 && Number.isSafeInteger(nextEpisode) && nextEpisode > 0) {
-            updateEpisode(nextSeason, nextEpisode);
-          }
-          return;
-        }
-        if (type === "tv" && (Number(data.season) !== season || Number(data.episode) !== episode)) return;
         if (!["play", "pause", "progress", "ended"].includes(data.type)) return;
         if (type === "tv" && (Number(data.season) !== season || Number(data.episode) !== episode)) return;
         const position = Number(data.currentTime);
@@ -206,7 +206,7 @@ export default function Player() {
         if (!event.data || typeof event.data !== "object") return;
         const data = event.data;
         if (data.type === "vidrift:exit") { setPlaying(false); return; }
-        if (String(data.tmdbId ?? "") !== tmdbId || data.mediaType !== type) return;
+        if (String(data.tmdbId ?? "") !== tmdbId || (data.mediaType != null && data.mediaType !== type)) return;
         if (type === "tv" && data.season != null && data.episode != null
           && (Number(data.season) !== season || Number(data.episode) !== episode)) {
           if (data.type !== "vidrift:nextup-play") return;
