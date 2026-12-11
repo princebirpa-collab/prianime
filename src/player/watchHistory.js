@@ -4,7 +4,7 @@ const MAX_ITEMS = 20;
 function readStorage() {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(value) ? value : [];
+    return Array.isArray(value) ? value.filter((row) => row && typeof row === "object" && !Array.isArray(row)) : [];
   } catch {
     return [];
   }
@@ -34,7 +34,7 @@ export function getContinueWatching() {
 }
 
 export function upsertContinueWatching(entry) {
-  if (!entry?.type || !entry?.tmdbId) return getContinueWatching();
+  if (!entry || typeof entry !== "object" || !entry.type || !entry.tmdbId) return getContinueWatching();
   const normalized = {
     type: entry.type === "tv" ? "tv" : "movie",
     tmdbId: String(entry.tmdbId),
@@ -47,9 +47,14 @@ export function upsertContinueWatching(entry) {
     posterPath: String(entry.posterPath || ""),
     updatedAt: new Date().toISOString(),
   };
-  const rows = readStorage().filter((row) => !sameEpisode(row, normalized));
-  rows.unshift(normalized);
-  writeStorage(rows.slice(0, MAX_ITEMS));
+  const rows = readStorage();
+  const previous = rows.find((row) => sameEpisode(row, normalized)) || {};
+  // Keep legacy and provider metadata fields (audioLanguage/sub/audio/quality,
+  // server, position/duration/t, timestamps, IDs and poster aliases) intact.
+  const merged = { ...previous, ...entry, ...normalized };
+  const remaining = rows.filter((row) => !sameEpisode(row, normalized));
+  remaining.unshift(merged);
+  writeStorage(remaining.slice(0, MAX_ITEMS));
   return getContinueWatching();
 }
 
