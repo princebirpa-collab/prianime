@@ -90,11 +90,10 @@ export default function Player() {
   const resumeSeconds = resumeEntry?.positionSec || 0;
   const providerEpisodeRecord = useMemo(() => {
     if (selectedServer?.key !== "thugtv") return episodeRecord;
-    const { audio: _storedAudio, ...otherThugtvOptions } = episodeRecord.thugtvOptions || {};
     return {
       ...episodeRecord,
       thugtvOptions: {
-        ...otherThugtvOptions,
+        ...(episodeRecord.thugtvOptions || {}),
         ...(thugtvAudio === "hi" ? { audio: "hi" } : {}),
       },
     };
@@ -119,9 +118,8 @@ export default function Player() {
   useEffect(() => {
     if (!selectedServer) return;
     if (serverKey !== selectedServer.key) setServerKey(selectedServer.key);
-    if (!directAniListId) {
-      try { localStorage.setItem("player:defaultServerKey", selectedServer.key); } catch {}
-    }
+    // Do not replace a user's saved default merely because an unavailable
+    // historical key required a temporary safe fallback for this title.
     const next = new URLSearchParams(params);
     if (next.get("server") !== selectedServer.key) {
       next.set("server", selectedServer.key);
