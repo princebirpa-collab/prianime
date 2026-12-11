@@ -38,7 +38,12 @@ export default function Player() {
   const episode = type === "tv" ? positive(params.get("episode"), Math.max(1, 1 + (Number(animeSource.data?.episodeOffset) || 0))) : 0;
   const title = params.get("title") || "PRI-ANI-ANIME";
   const posterPath = params.get("poster") || "";
-  const episodeRecord = useMemo(() => getEpisodeRecord(type, tmdbId, season, episode), [type, tmdbId, season, episode]);
+  const baseEpisodeRecord = useMemo(() => getEpisodeRecord(type, tmdbId, season, episode), [type, tmdbId, season, episode]);
+  const episodeRecord = useMemo(() => ({
+    ...baseEpisodeRecord,
+    title,
+    anilistId: /^[1-9]\d{0,8}$/.test(animeId) ? animeId : "",
+  }), [baseEpisodeRecord, title, animeId]);
   const availableServers = useMemo(() => getAvailableServers(episodeRecord), [episodeRecord]);
 
   const [serverKey, setServerKey] = useState(() => {
@@ -55,6 +60,15 @@ export default function Player() {
   const [audioLanguage, setAudioLanguage] = useState(() => {
     try { return localStorage.getItem("player:audioLanguage") || "hindi"; } catch { return "hindi"; }
   });
+  const [thugtvAudio, setThugtvAudio] = useState(() => {
+    if (params.get("audio") === "hi") return "hi";
+    try {
+      const savedEpisode = localStorage.getItem(`thugtv:audio:${type}:${tmdbId}:${season}:${episode}`);
+      if (savedEpisode === "hi" || savedEpisode === "original") return savedEpisode;
+      return localStorage.getItem("thugtv:audio") === "hi" ? "hi" : "original";
+    } catch { return "original"; }
+  });
+  const [providerNotice, setProviderNotice] = useState("");
   const frameRef = useRef(null);
   const positionRef = useRef(0);
   const durationRef = useRef(0);
@@ -72,7 +86,18 @@ export default function Player() {
     && (type !== "tv" || (Number(row.season) === season && Number(row.episode) === episode))
   );
   const resumeSeconds = resumeEntry?.positionSec || 0;
-  const rawPlayerUrl = selectedServer?.buildUrl(episodeRecord) || "";
+  const providerEpisodeRecord = useMemo(() => {
+    if (selectedServer?.key !== "thugtv") return episodeRecord;
+    const { audio: _storedAudio, ...otherThugtvOptions } = episodeRecord.thugtvOptions || {};
+    return {
+      ...episodeRecord,
+      thugtvOptions: {
+        ...otherThugtvOptions,
+        ...(thugtvAudio === "hi" ? { audio: "hi" } : {}),
+      },
+    };
+  }, [episodeRecord, selectedServer, thugtvAudio]);
+  const rawPlayerUrl = selectedServer?.buildUrl(providerEpisodeRecord) || "";
   const playerUrl = useMemo(() => {
     if (!rawPlayerUrl) return "";
     if (!resumeSeconds || !selectedServer?.resumeParam) return rawPlayerUrl;
@@ -114,8 +139,10 @@ export default function Player() {
       localStorage.setItem("auto_next", String(autoNext));
       localStorage.setItem("auto_skip_intro_outro", String(autoSkip));
       localStorage.setItem("player:audioLanguage", audioLanguage);
+      localStorage.setItem("thugtv:audio", thugtvAudio);
+      localStorage.setItem(`thugtv:audio:${type}:${tmdbId}:${season}:${episode}`, thugtvAudio);
     } catch {}
-  }, [autoNext, autoSkip, audioLanguage]);
+  }, [autoNext, autoSkip, audioLanguage, thugtvAudio, type, tmdbId, season, episode]);
 
   useEffect(() => {
     if (!playing || selectedServer?.key !== "mystream") return undefined;
@@ -137,6 +164,17 @@ export default function Player() {
         if (event.origin !== "https://embed.thugtv.cc" || !event.data || typeof event.data !== "object") return;
         const data = event.data;
         if (data.source !== "thugtv" || String(data.tmdbId ?? "") !== tmdbId || data.mediaType !== type) return;
+        if (type === "tv" && (Number(data.season) !== season || Number(data.episode) !== episode)) return;
+        if (data.type === "blocked" || data.type === "unavailable") {
+          const reason = String(data.reason || "").toLowerCase();
+          if (data.type === "unavailable") {
+            setProviderNotice("ThugTV reports that this title or episode is unavailable on its provider.");
+          } else if (["adblock", "popups", "sandbox"].includes(reason)) {
+            setProviderNotice("ThugTV needs its provider ads; viewer content blocking/popups may stop it. No app-side blocking.");
+          }
+          return;
+        }
+        setProviderNotice("");
         if (data.type === "episode") {
           const nextSeason = Number(data.season);
           const nextEpisode = Number(data.episode);
@@ -162,6 +200,37 @@ export default function Player() {
           }
         }
         if (data.type === "ended" && autoNext && type === "tv") updateEpisode(season, episode + 1);
+        return;
+      }
+      if (selectedServer.key === "vidrift" && event.origin === "https://embed.vidrift.net") {
+        if (!event.data || typeof event.data !== "object") return;
+        const data = event.data;
+        if (data.tmdbId != null && String(data.tmdbId) !== tmdbId) return;
+        if (data.mediaType != null && data.mediaType !== type) return;
+        if (type === "tv" && data.season != null && data.episode != null
+          && (Number(data.season) !== season || Number(data.episode) !== episode)) return;
+        if (data.type === "vidrift:exit") { setPlaying(false); return; }
+        if (data.type === "vidrift:episode" || data.type === "vidrift:nextup-play") {
+          if (type === "tv") updateEpisode(positive(data.season, season), positive(data.episode, episode + 1));
+          return;
+        }
+        if (data.type === "vidrift:progress" || data.type === "vidrift:state" || data.type === "vidrift:ended") {
+          const position = Number(data.currentTime);
+          const duration = Number(data.duration);
+          if (!Number.isFinite(position) || position < 0) return;
+          positionRef.current = Math.floor(position);
+          if (Number.isFinite(duration) && duration > 0 && position <= duration) durationRef.current = Math.floor(duration);
+          if (data.type === "vidrift:ended" || data.paused === true) {
+            saveHistory(positionRef.current, durationRef.current);
+          } else {
+            const now = Date.now();
+            if (now - lastProgressSave.current >= 5000) {
+              lastProgressSave.current = now;
+              saveHistory(positionRef.current, durationRef.current);
+            }
+          }
+          return;
+        }
         return;
       }
       if (selectedServer.key === "mystream" && event.origin === "https://ravok.buzz") {
@@ -265,13 +334,42 @@ export default function Player() {
               </div>
             </div>
           ) : playerUrl ? (
-            <iframe ref={frameRef} key={selectedServer.key + playerUrl} src={playerUrl} title={selectedServer.label} className="absolute inset-0 h-full w-full border-0" allowFullScreen allow={selectedServer.allow || "autoplay; encrypted-media; fullscreen; picture-in-picture"} {...(selectedServer.sandbox ? { sandbox: selectedServer.sandbox } : {})} referrerPolicy={selectedServer.referrerPolicy || "no-referrer"} />
+            <iframe ref={frameRef} key={selectedServer.key + playerUrl} src={playerUrl} title={selectedServer.label} onLoad={() => {
+              if (selectedServer.key === "vidrift") {
+                frameRef.current?.contentWindow?.postMessage({ type: "vidrift:get-state" }, "https://embed.vidrift.net");
+              }
+            }} className="absolute inset-0 h-full w-full border-0" allowFullScreen allow={selectedServer.allow || "autoplay; encrypted-media; fullscreen; picture-in-picture"} {...(selectedServer.sandbox ? { sandbox: selectedServer.sandbox } : {})} referrerPolicy={selectedServer.referrerPolicy || "no-referrer"} />
           ) : (
             <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/60">This server has no valid URL for this episode. Select another server.</div>
           )}
         </section>
 
         <ServerSelector servers={availableServers} activeKey={selectedServer?.key} onSelect={selectServer} mainKey="elfura" openRequest={serverPanelRequest} />
+
+        {selectedServer?.key === "thugtv" && (
+          <section className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[.025] p-4">
+            <span className="text-xs font-semibold text-white/70">ThugTV audio</span>
+            <button type="button" aria-pressed={thugtvAudio === "hi"} onClick={() => {
+              setThugtvAudio("hi");
+              const next = new URLSearchParams(params);
+              next.set("audio", "hi");
+              setParams(next, { replace: true });
+              setProviderNotice("");
+            }} className={`rounded-full border px-3 py-2 text-xs font-semibold transition ${thugtvAudio === "hi" ? "border-amber-400/60 bg-amber-400/10 text-amber-200" : "border-white/15 text-white/65 hover:border-white/30"}`}>Request Hindi Dub</button>
+            <button type="button" aria-pressed={thugtvAudio === "original"} onClick={() => {
+              setThugtvAudio("original");
+              const next = new URLSearchParams(params);
+              next.delete("audio");
+              setParams(next, { replace: true });
+              setProviderNotice("");
+            }} className={`rounded-full border px-3 py-2 text-xs font-semibold transition ${thugtvAudio === "original" ? "border-amber-400/60 bg-amber-400/10 text-amber-200" : "border-white/15 text-white/65 hover:border-white/30"}`}>Original</button>
+            <p className="basis-full text-[11px] leading-5 text-white/40">Hindi Dub is requested from ThugTV when available; this title's actual audio track is not verified by the app.</p>
+          </section>
+        )}
+
+        {providerNotice && selectedServer?.key === "thugtv" && (
+          <p role="status" className="mt-3 rounded-lg border border-amber-400/25 bg-amber-400/[.06] px-3 py-2 text-xs leading-5 text-amber-100/80">{providerNotice}</p>
+        )}
 
         {type === "tv" && (
           <section className="mt-6 rounded-xl border border-white/10 bg-white/[.025] p-4">
