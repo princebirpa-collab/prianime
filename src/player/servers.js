@@ -281,7 +281,7 @@ export function getAvailableServers(ep) {
   if (!ep) return [];
 
   return SERVERS.filter((server) => {
-    if (ep.anilistId && !/^[1-9]\\d{0,11}$/.test(String(ep.tmdbId || ""))) {
+    if (ep.anilistId && !/^[1-9]\d{0,11}$/.test(String(ep.tmdbId || ""))) {
       return server.key === "vidrift" && Boolean(buildVidriftUrl(ep));
     }
     if (server.key === "vixsrc") return VIXSRC_ENABLED && Boolean(buildVixSrcUrl(ep));
