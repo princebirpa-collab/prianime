@@ -59,7 +59,25 @@ export default function ServerSelector({ servers = [], activeKey, onSelect, main
     }
   };
 
-  if (!active) return null;
+  if (!active) {
+    return (
+      <section ref={rootRef} className="relative mt-5">
+        <div className="flex min-h-12 min-w-0 items-center justify-between gap-2 border-y border-white/10 py-2">
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/45">Server</span>
+          <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls="player-server-options" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-3 py-2.5 text-[11px] font-semibold text-white/85">
+            All Servers (0)
+            <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+          </button>
+        </div>
+        {open && (
+          <div id="player-server-options" role="region" aria-label="Server availability" className="rounded-xl border border-white/10 bg-[#09090b] px-4 py-6 text-center">
+            <p className="text-sm font-semibold text-white/75">No matching servers found</p>
+            <p className="mt-2 text-xs leading-5 text-white/40">This title needs a valid TMDB movie ID or a valid TV season and episode. Anime catalogue IDs and provider-specific IDs are not treated as TMDB IDs.</p>
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section ref={rootRef} className="relative mt-5">
