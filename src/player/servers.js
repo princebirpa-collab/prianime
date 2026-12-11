@@ -32,7 +32,7 @@ function buildVidriftUrl(ep) {
   const params = new URLSearchParams();
   if (title) params.set("title", title);
   params.set("brand", "PRI-ANI-ANIME");
-  params.set("brandColor", "D0A839");
+  params.set("brandColor", "#D0A839");
   params.set("watermark", "1");
   params.set("exit", "1");
 
