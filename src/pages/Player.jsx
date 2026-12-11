@@ -62,14 +62,6 @@ export default function Player() {
   const [audioLanguage, setAudioLanguage] = useState(() => {
     try { return localStorage.getItem("player:audioLanguage") || "hindi"; } catch { return "hindi"; }
   });
-  const [thugtvAudio, setThugtvAudio] = useState(() => {
-    if (params.get("audio") === "hi") return "hi";
-    try {
-      const savedEpisode = localStorage.getItem(`thugtv:audio:${type}:${tmdbId}:${season}:${episode}`);
-      if (savedEpisode === "hi" || savedEpisode === "original") return savedEpisode;
-      return localStorage.getItem("thugtv:audio") === "hi" ? "hi" : "original";
-    } catch { return "original"; }
-  });
   const [providerNotice, setProviderNotice] = useState("");
   const frameRef = useRef(null);
   const positionRef = useRef(0);
@@ -88,16 +80,7 @@ export default function Player() {
     && (type !== "tv" || (Number(row.season) === season && Number(row.episode) === episode))
   );
   const resumeSeconds = resumeEntry?.positionSec || 0;
-  const providerEpisodeRecord = useMemo(() => {
-    if (selectedServer?.key !== "thugtv") return episodeRecord;
-    return {
-      ...episodeRecord,
-      thugtvOptions: {
-        ...(episodeRecord.thugtvOptions || {}),
-        ...(thugtvAudio === "hi" ? { audio: "hi" } : {}),
-      },
-    };
-  }, [episodeRecord, selectedServer, thugtvAudio]);
+  const providerEpisodeRecord = episodeRecord;
   const rawPlayerUrl = selectedServer?.buildUrl(providerEpisodeRecord) || "";
   const playerUrl = useMemo(() => {
     if (!rawPlayerUrl) return "";
@@ -141,10 +124,8 @@ export default function Player() {
       localStorage.setItem("auto_next", String(autoNext));
       localStorage.setItem("auto_skip_intro_outro", String(autoSkip));
       localStorage.setItem("player:audioLanguage", audioLanguage);
-      localStorage.setItem("thugtv:audio", thugtvAudio);
-      localStorage.setItem(`thugtv:audio:${type}:${tmdbId}:${season}:${episode}`, thugtvAudio);
     } catch {}
-  }, [autoNext, autoSkip, audioLanguage, thugtvAudio, type, tmdbId, season, episode]);
+  }, [autoNext, autoSkip, audioLanguage]);
 
   useEffect(() => {
     if (!playing || selectedServer?.key !== "mystream") return undefined;
@@ -361,24 +342,9 @@ export default function Player() {
         <ServerSelector servers={availableServers} activeKey={selectedServer?.key} onSelect={selectServer} mainKey="elfura" openRequest={serverPanelRequest} />
 
         {selectedServer?.key === "thugtv" && (
-          <section className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[.025] p-4">
-            <span className="text-xs font-semibold text-white/70">ThugTV audio</span>
-            <button type="button" aria-pressed={thugtvAudio === "hi"} onClick={() => {
-              setThugtvAudio("hi");
-              const next = new URLSearchParams(params);
-              next.set("audio", "hi");
-              setParams(next, { replace: true });
-              setProviderNotice("");
-            }} className={`rounded-full border px-3 py-2 text-xs font-semibold transition ${thugtvAudio === "hi" ? "border-amber-400/60 bg-amber-400/10 text-amber-200" : "border-white/15 text-white/65 hover:border-white/30"}`}>Request Hindi Dub</button>
-            <button type="button" aria-pressed={thugtvAudio === "original"} onClick={() => {
-              setThugtvAudio("original");
-              const next = new URLSearchParams(params);
-              next.delete("audio");
-              setParams(next, { replace: true });
-              setProviderNotice("");
-            }} className={`rounded-full border px-3 py-2 text-xs font-semibold transition ${thugtvAudio === "original" ? "border-amber-400/60 bg-amber-400/10 text-amber-200" : "border-white/15 text-white/65 hover:border-white/30"}`}>Original</button>
-            <p className="basis-full text-[11px] leading-5 text-white/40">Hindi Dub is requested from ThugTV when available; this title's actual audio track is not verified by the app.</p>
-          </section>
+          <p className="mt-3 rounded-lg border border-white/10 bg-white/[.025] px-3 py-2 text-xs leading-5 text-white/45">
+            Hindi Dub selection is unavailable until ThugTV documents and verifies the embedded audio parameter for this player.
+          </p>
         )}
 
         {providerNotice && selectedServer?.key === "thugtv" && (
