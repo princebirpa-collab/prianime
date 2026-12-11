@@ -277,19 +277,82 @@ export const SERVERS = [
   },
 ];
 
+function validPositiveInteger(value) {
+  if (typeof value !== "string" && typeof value !== "number") return 0;
+  const text = String(value).trim();
+  if (!/^[1-9]\d{0,11}$/.test(text)) return 0;
+  const number = Number(text);
+  return Number.isSafeInteger(number) && number > 0 ? number : 0;
+}
+
+function safeBuildUrl(server, episode) {
+  try {
+    if (!server || typeof server.buildUrl !== "function") return "";
+    const value = server.buildUrl(episode);
+    return typeof value === "string" && value.trim() ? value.trim() : "";
+  } catch {
+    return "";
+  }
+}
+
 export function getAvailableServers(ep) {
-  if (!ep) return [];
+  if (!ep || typeof ep !== "object" || Array.isArray(ep)) return [];
+
+  const type = ep.type === "movie" || ep.type === "tv" ? ep.type : "";
+  if (!type) return [];
+
+  const rawTmdbId = ep.tmdbId ?? ep.tmdb_id ?? ep.id;
+  const tmdbId = validPositiveInteger(rawTmdbId);
+  const season = type === "tv" ? validPositiveInteger(ep.season) : 0;
+  const episode = type === "tv" ? validPositiveInteger(ep.episode) : 0;
+
+  // Direct AniList playback is only supported by the existing Vidrift route.
+  // MAL/Kitsu identifiers are not TMDB IDs and are never passed to TMDB embeds.
+  if (!tmdbId) {
+    const anilistId = validPositiveInteger(ep.anilistId ?? ep.anilist);
+    if (!anilistId || type !== "tv" || !season || !episode) return [];
+    const directAnimeEpisode = { ...ep, type, anilistId: String(anilistId), season, episode };
+    return SERVERS.filter((server) =>
+      server.key === "vidrift" &&
+      server.status !== "disabled" &&
+      server.status !== "offline" &&
+      Boolean(safeBuildUrl(server, directAnimeEpisode))
+    );
+  }
+
+  // A TV source is episode-specific. Never silently substitute season 1 / episode 1.
+  if (type === "tv" && (!season || !episode)) return [];
+
+  const normalized = {
+    ...ep,
+    type,
+    tmdbId: String(tmdbId),
+    season,
+    episode,
+  };
 
   return SERVERS.filter((server) => {
-    if (ep.anilistId && !/^[1-9]\d{0,11}$/.test(String(ep.tmdbId || ""))) {
-      return server.key === "vidrift" && Boolean(buildVidriftUrl(ep));
+    if (server.status === "disabled" || server.status === "offline") return false;
+    if (server.key === "vixsrc") return VIXSRC_ENABLED && Boolean(safeBuildUrl(server, normalized));
+    if (server.key === "mystream") {
+      return typeof ep.mystreamHash === "string" && Boolean(ep.mystreamHash.trim()) &&
+        !/^YOUR_/i.test(ep.mystreamHash.trim()) && Boolean(safeBuildUrl(server, normalized));
     }
-    if (server.key === "vixsrc") return VIXSRC_ENABLED && Boolean(buildVixSrcUrl(ep));
-    if (server.key === "thugtv") return Boolean(buildThugTvUrl(ep));
-    if (server.key === "mystream") return Boolean(String(ep.mystreamHash || "").trim());
-    if (server.key === "abyss") return Object.values(ep.abyssLinks || {}).some((value) => Boolean(String(value || "").trim()));
-    if (server.key === "streamhg") return Boolean(String(ep.streamhgCode || "").trim());
-    return true;
+    if (server.key === "abyss") {
+      const links = ep.abyssLinks && typeof ep.abyssLinks === "object" && !Array.isArray(ep.abyssLinks)
+        ? Object.values(ep.abyssLinks)
+        : [];
+      const hasRealLink = links.some((value) =>
+        (typeof value === "string" || typeof value === "number") &&
+        String(value).trim() && !/^YOUR_/i.test(String(value).trim())
+      );
+      return hasRealLink && Boolean(safeBuildUrl(server, normalized));
+    }
+    if (server.key === "streamhg") {
+      return typeof ep.streamhgCode === "string" && Boolean(ep.streamhgCode.trim()) &&
+        !/^YOUR_/i.test(ep.streamhgCode.trim()) && Boolean(safeBuildUrl(server, normalized));
+    }
+    return Boolean(safeBuildUrl(server, normalized));
   });
 }
 
