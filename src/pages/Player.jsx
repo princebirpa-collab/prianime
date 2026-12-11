@@ -33,7 +33,9 @@ export default function Player() {
   const type = params.get("type") === "movie" || params.get("type") === "tv"
     ? params.get("type")
     : resolvedType;
-  const tmdbId = String(hasSuppliedTmdbId ? suppliedTmdbId : animeSource.data?.tmdbId || "").trim();
+  const resolvedTmdbId = String(hasSuppliedTmdbId ? suppliedTmdbId : animeSource.data?.tmdbId || "").trim();
+  const directAniListId = !hasSuppliedTmdbId && /^[1-9]\\d{0,8}$/.test(animeId) ? animeId : "";
+  const tmdbId = resolvedTmdbId || (directAniListId ? "anilist-" + directAniListId : "");
   const season = type === "tv" ? positive(params.get("season"), positive(animeSource.data?.season, 1)) : 0;
   const episode = type === "tv" ? positive(params.get("episode"), Math.max(1, 1 + (Number(animeSource.data?.episodeOffset) || 0))) : 0;
   const title = params.get("title") || "PRI-ANI-ANIME";
@@ -206,7 +208,7 @@ export default function Player() {
         if (!event.data || typeof event.data !== "object") return;
         const data = event.data;
         if (data.type === "vidrift:exit") { setPlaying(false); return; }
-        if (String(data.tmdbId ?? "") !== tmdbId || (data.mediaType != null && data.mediaType !== type)) return;
+        if ((String(data.tmdbId ?? "") !== tmdbId && String(data.anilist ?? "") !== directAniListId) || (data.mediaType != null && data.mediaType !== type)) return;
         if (type === "tv" && data.season != null && data.episode != null
           && (Number(data.season) !== season || Number(data.episode) !== episode)) {
           if (data.type !== "vidrift:nextup-play") return;
@@ -315,7 +317,7 @@ export default function Player() {
     return <main className="grid min-h-screen place-items-center bg-[#050508] px-5 text-white"><div className="max-w-lg text-center"><p className="text-xs uppercase tracking-[.25em] text-amber-400">PRI-ANI-ANIME PLAYER</p><h1 className="mt-4 text-3xl font-semibold">No verified player match yet</h1><p className="mt-2 text-sm leading-6 text-white/55">{animeSource.error?.message || "This anime is not currently mapped to a verified TMDB title. No unrelated stream will be loaded."}</p><div className="mt-6 flex justify-center gap-3"><Link to={`/anime/${encodeURIComponent(animeId)}`} className="rounded-lg border border-white/15 px-4 py-2 text-sm">Anime details</Link><Link to="/browse" className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-black">Browse anime</Link></div></div></main>;
   }
 
-  if (!/^\d+$/.test(tmdbId) || Number(tmdbId) <= 0) {
+  if ((!/^\\d+$/.test(resolvedTmdbId) || Number(resolvedTmdbId) <= 0) && !directAniListId) {
     return <main className="grid min-h-screen place-items-center bg-black px-5 text-white"><div className="text-center"><p className="text-xs uppercase tracking-[.25em] text-amber-400">PRI-ANI-ANIME PLAYER</p><h1 className="mt-4 text-3xl font-semibold">A valid TMDB ID is required</h1><p className="mt-2 text-sm text-white/50">Use /player?type=movie&amp;id=550 or /player?type=tv&amp;id=1399&amp;season=1&amp;episode=1</p></div></main>;
   }
 
