@@ -63,14 +63,14 @@ function episodeEmbeds(item) {
   const embedUrls = item.embed_url || item.embedUrl || item.embeds || item.data?.embed_url || {};
   const explicitHindi = embedUrls.hindi || embedUrls.HINDI || embedUrls.hi || embedUrls.HI
     || embedUrls.hindi_dub || embedUrls.hindiDub || item.hindi_embed_url
-    || item.hi_embed_url || item.hindiEmbedUrl || item.hindi_dub_url;
-  const hindiId = item.hindi_episode_embed_id ?? item.hindi_embed_id
-    ?? item.hi_embed_id ?? item.hindiEpisodeEmbedId;
+    || item.hi_embed_url || item.hindiEmbedUrl || item.hindi_dub_url
+    || item.data?.hindi_embed_url || item.data?.hindiEmbedUrl || item.data?.hindi_dub_url;
   const hindiUrl = typeof explicitHindi === "string" ? explicitHindi
     : explicitHindi?.url || explicitHindi?.src || "";
-  const safeHindiUrl = resolveMegaPlayUrl({ embed_url: { hindi: hindiUrl } }, "hindi")
-    || (/^\d{1,12}$/.test(String(hindiId ?? "").trim())
-      ? `https://megaplay.buzz/stream/s-2/${String(hindiId).trim()}/dub` : "");
+  // MegaPlay documents only generic "sub" and "dub" routes. A numeric
+  // episode ID by itself cannot prove that its /dub stream is Hindi.
+  // Expose Hindi only when AniKoto supplies an explicit Hindi/HI embed URL.
+  const safeHindiUrl = resolveMegaPlayUrl({ embed_url: { hindi: hindiUrl } }, "hindi");
 
   return {
     sub: resolveMegaPlayUrl(item, "sub"),
@@ -127,7 +127,14 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
   const [selectedId, setSelectedId] = useState("");
   const [seriesData, setSeriesData] = useState(null);
   const [episodeIndex, setEpisodeIndex] = useState("0");
-  const [language, setLanguage] = useState("hindi");
+  const [language, setLanguage] = useState(() => {
+    try {
+      const saved = localStorage.getItem("player:anikotoAudioLanguage");
+      return ["hindi", "dub", "sub"].includes(saved) ? saved : "hindi";
+    } catch {
+      return "hindi";
+    }
+  });
   const [query, setQuery] = useState(title || "");
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -246,16 +253,15 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
   }, [items, query]);
   const selectedEpisode = episodes[Number(episodeIndex)] || null;
   const embeds = episodeEmbeds(selectedEpisode);
-  const activeEmbed = embeds[language] || "";
-  const activeLanguage = language;
+  // Keep the viewer's preference even when this episode lacks that track.
+  // Playback may use a clearly labelled fallback for this episode only.
+  const activeLanguage = [language, ...["hindi", "dub", "sub"].filter((key) => key !== language)]
+    .find((key) => Boolean(embeds[key])) || "";
+  const activeEmbed = activeLanguage ? embeds[activeLanguage] : "";
 
-  // Prefer a verified Hindi track, then fall back to an available provider
-  // dub/sub stream so the player never stays blank just because Hindi is absent.
   useEffect(() => {
-    if (embeds[language]) return;
-    const fallback = ["hindi", "dub", "sub"].find((key) => Boolean(embeds[key]));
-    if (fallback) setLanguage(fallback);
-  }, [embeds.hindi, embeds.dub, embeds.sub, language]);
+    try { localStorage.setItem("player:anikotoAudioLanguage", language); } catch {}
+  }, [language]);
   const selectedTitle = seriesData?.anime?.title || seriesData?.anime?.name || titleOf(items.find((item) => idOf(item) === selectedId) || {});
   const episodeNo = selectedEpisode ? episodeNumber(selectedEpisode, Number(episodeIndex)) : Number(episode);
 
@@ -317,7 +323,7 @@ export default function AnikotoBackup({ title, season = 1, episode = 1, onProgre
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Audio language">
           <span className="mr-1 inline-flex items-center gap-1 text-xs text-muted-foreground"><Languages className="h-3.5 w-3.5" /> Audio</span>
           {["hindi", "dub", "sub"].filter((key) => embeds[key]).map((key) => (
-            <button key={key} type="button" aria-pressed={language === key} onClick={() => setLanguage(key)} className={`rounded-full border px-4 py-2 text-xs font-semibold uppercase transition ${language === key ? "border-primary bg-primary/10 text-primary" : "border-border bg-background text-muted-foreground hover:border-primary/60"}`}>{key === "hindi" ? "Hindi Dub" : key === "dub" ? "Dub (language unspecified)" : "SUB"}</button>
+            <button key={key} type="button" aria-pressed={activeLanguage === key} onClick={() => setLanguage(key)} className={`rounded-full border px-4 py-2 text-xs font-semibold uppercase transition ${language === key ? "border-primary bg-primary/10 text-primary" : "border-border bg-background text-muted-foreground hover:border-primary/60"}`}>{key === "hindi" ? "Hindi Dub" : key === "dub" ? "Dub (language unspecified)" : "SUB"}</button>
           ))}
         </div>
       )}
