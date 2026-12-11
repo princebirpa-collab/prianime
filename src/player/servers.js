@@ -38,11 +38,11 @@ function buildVidriftUrl(ep) {
 
   let path = "";
   const anilistId = String(ep.anilistId || "").trim();
-  if (anilistId && /^[1-9]\\d{0,8}$/.test(anilistId) && Number.isSafeInteger(episode) && episode > 0) {
+  if (anilistId && /^[1-9]\d{0,8}$/.test(anilistId) && Number.isSafeInteger(episode) && episode > 0) {
     path = "/embed/anilist/" + encodeURIComponent(anilistId) + "/" + encodeURIComponent(String(episode));
   } else {
     const tmdbId = String(ep.tmdbId || "").trim();
-    if (!/^[1-9]\\d{0,11}$/.test(tmdbId)) return null;
+    if (!/^[1-9]\d{0,11}$/.test(tmdbId)) return null;
     if (ep.type === "movie") {
       path = "/embed/movie/" + encodeURIComponent(tmdbId);
     } else if (ep.type === "tv" && Number.isSafeInteger(season) && season > 0 && Number.isSafeInteger(episode) && episode > 0) {
