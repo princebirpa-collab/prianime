@@ -24,6 +24,36 @@ function buildVixSrcUrl(ep) {
 }
 
 
+function buildVidriftUrl(ep) {
+  if (!ep || typeof ep !== "object") return null;
+  const episode = Number(ep.episode);
+  const season = Number(ep.season);
+  const title = String(ep.title || "").trim();
+  const params = new URLSearchParams();
+  if (title) params.set("title", title);
+  params.set("brand", "PRI-ANI-ANIME");
+  params.set("brandColor", "D0A839");
+  params.set("watermark", "1");
+  params.set("exit", "1");
+
+  let path = "";
+  const anilistId = String(ep.anilistId || "").trim();
+  if (anilistId && /^[1-9]\d{0,8}$/.test(anilistId) && Number.isSafeInteger(episode) && episode > 0) {
+    path = \`/embed/anilist/\${encodeURIComponent(anilistId)}/\${encodeURIComponent(String(episode))}\`;
+  } else {
+    const tmdbId = String(ep.tmdbId || "").trim();
+    if (!/^[1-9]\d{0,11}$/.test(tmdbId)) return null;
+    if (ep.type === "movie") {
+      path = \`/embed/movie/\${encodeURIComponent(tmdbId)}\`;
+    } else if (ep.type === "tv" && Number.isSafeInteger(season) && season > 0 && Number.isSafeInteger(episode) && episode > 0) {
+      path = \`/embed/tv/\${encodeURIComponent(tmdbId)}/\${encodeURIComponent(String(season))}/\${encodeURIComponent(String(episode))}\`;
+    } else {
+      return null;
+    }
+  }
+  return \`https://embed.vidrift.net\${path}?\${params.toString()}\`;
+}
+
 function buildThugTvUrl(ep) {
   if (!ep || typeof ep !== "object") return null;
   const rawId = ep.tmdbId ?? ep.tmdb_id ?? ep.id;
@@ -234,6 +264,17 @@ export const SERVERS = [
     referrerPolicy: "origin",
     allow: "autoplay; fullscreen; picture-in-picture; encrypted-media",
     buildUrl: buildThugTvUrl,
+  },
+  {
+    key: "vidrift",
+    label: "Vidrift",
+    badges: ["Movie", "TV", "AniList", "Premium"],
+    status: "unknown",
+    resumeParam: null,
+    sandbox: null,
+    referrerPolicy: "origin",
+    allow: "autoplay; fullscreen",
+    buildUrl: buildVidriftUrl,
   },
 ];
 
