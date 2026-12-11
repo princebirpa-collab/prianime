@@ -24,7 +24,7 @@ const EPISODE_RECORDS = {
 function validPositiveInteger(value) {
   if (typeof value !== "string" && typeof value !== "number") return 0;
   const text = String(value).trim();
-  if (!/^[1-9]\\d{0,11}$/.test(text)) return 0;
+  if (!/^[1-9]\d{0,11}$/.test(text)) return 0;
   const number = Number(text);
   return Number.isSafeInteger(number) && number > 0 ? number : 0;
 }
