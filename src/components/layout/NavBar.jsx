@@ -8,7 +8,9 @@ import NotificationsBell from "@/components/layout/NotificationsBell";
 
 export const NAV_LINKS = [
   { to: "/", label: "Home", icon: Compass },
-  { to: "/browse", label: "Browse", icon: Film },
+  { to: "/browse", label: "Anime", icon: Film },
+  { to: "/shows", label: "TV Shows", icon: Tv2 },
+  { to: "/movies", label: "Movies", icon: Clapperboard },
   { to: "/music", label: "Music", icon: Music2 },
   { to: "/games", label: "Games", icon: Gamepad2 },
   { to: "/reels", label: "Reels", icon: Clapperboard },
