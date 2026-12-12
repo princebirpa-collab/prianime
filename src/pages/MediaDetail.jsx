@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, CalendarDays, Clock3, Play, Star, Tv, Film, Loader2 } from "lucide-react";
+import { ArrowLeft, CalendarDays, Clock3, Play, Star, Tv, Film } from "lucide-react";
 
 function dateLabel(value) {
   if (!value) return "Release date unavailable";
@@ -37,6 +37,7 @@ export default function MediaDetail() {
   const seasons = item?.seasonList?.filter((s) => Number(s.season) > 0) || [];
   const selectedSeason = seasons.find((s) => Number(s.season) === Number(season));
   const episodeCount = selectedSeason?.episodes || (isTv ? Math.max(1, Math.min(item?.episodes || 1, 80)) : 1);
+  const canOpenPlayer = /^\\d+$/.test(String(id));
   const play = () => navigate("/player?type=" + kind + "&id=" + encodeURIComponent(id) + "&season=" + season + "&episode=" + episode + "&title=" + encodeURIComponent(item?.title || "") + "&poster=" + encodeURIComponent(item?.poster || ""));
 
   if (loading) return <main className="min-h-[65vh] bg-[#06050B] px-4 py-20 text-white"><div className="mx-auto max-w-6xl animate-pulse"><div className="h-8 w-48 rounded bg-white/10"/><div className="mt-8 grid gap-8 md:grid-cols-[260px_1fr]"><div className="aspect-[2/3] rounded-xl bg-white/10"/><div className="space-y-4"><div className="h-10 w-3/4 rounded bg-white/10"/><div className="h-4 w-full rounded bg-white/10"/><div className="h-4 w-5/6 rounded bg-white/10"/></div></div></div></main>;
@@ -62,7 +63,7 @@ export default function MediaDetail() {
             {item.genres?.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{item.genres.map((genre) => <span key={genre} className="rounded-full bg-white/[.07] px-3 py-1.5 text-[11px] text-white/65">{genre}</span>)}</div>}
             <p className="mt-6 max-w-3xl text-sm leading-7 text-white/65">{item.overview || "No synopsis is available yet."}</p>
             {item.cast?.length > 0 && <p className="mt-4 text-xs text-white/50">Cast: {item.cast.map((person) => person.name).join(" · ")}</p>}
-            <button onClick={play} className="mt-7 inline-flex items-center gap-2 rounded-lg bg-[#D0A839] px-6 py-3 text-sm font-bold text-[#06050B] transition hover:bg-[#FFE0C2]"><Play className="h-4 w-4 fill-current"/> {isTv ? "Choose episode & open player" : "Open player"}</button>
+            {canOpenPlayer ? <button onClick={play} className="mt-7 inline-flex items-center gap-2 rounded-lg bg-[#D0A839] px-6 py-3 text-sm font-bold text-[#06050B] transition hover:bg-[#FFE0C2]"><Play className="h-4 w-4 fill-current"/> {isTv ? "Choose episode & open player" : "Open player"}</button> : <p className="mt-7 max-w-xl rounded-lg border border-white/10 bg-white/[.04] p-4 text-xs leading-6 text-white/55">This catalogue entry has a metadata-provider ID rather than a verified TMDB playback ID. Details are available, but the player cannot safely match it to a source.</p>}
             <p className="mt-3 text-[10px] text-white/35">Playback availability depends on configured, authorized sources. Server status is not guaranteed by catalogue metadata.</p>
           </div>
         </div>
@@ -72,9 +73,9 @@ export default function MediaDetail() {
       <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-[10px] uppercase tracking-[.25em] text-[#D0A839]">Episode guide</p><h2 className="mt-2 text-2xl font-semibold">Seasons & episodes</h2></div>
       {seasons.length > 0 && <select value={season} onChange={(e) => { setSeason(Number(e.target.value)); setEpisode(1); }} className="rounded-lg border border-white/15 bg-[#0D0A14] px-4 py-3 text-sm text-white">{seasons.map((s) => <option key={s.season} value={s.season}>Season {s.season} · {s.episodes} eps</option>)}</select>}</div>
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {Array.from({ length: Math.min(Number(episodeCount) || 1, 80) }, (_, index) => index + 1).map((number) => <button key={number} onClick={() => { setEpisode(number); navigate("/player?type=tv&id=" + encodeURIComponent(id) + "&season=" + season + "&episode=" + number + "&title=" + encodeURIComponent(item.title) + "&poster=" + encodeURIComponent(item.poster || "")); }} className={"rounded-lg border p-4 text-left transition " + (episode === number ? "border-[#D0A839]/70 bg-[#D0A839]/10" : "border-white/10 bg-[#0D0A14] hover:border-white/30")}><span className="text-[10px] uppercase tracking-widest text-[#D0A839]">Episode {number}</span><p className="mt-1 text-sm font-medium">Episode {number}</p></button>)}
+        {Array.from({ length: Math.min(Number(episodeCount) || 1, 80) }, (_, index) => index + 1).map((number) => <button key={number} disabled={!canOpenPlayer} onClick={() => { setEpisode(number); navigate("/player?type=tv&id=" + encodeURIComponent(id) + "&season=" + season + "&episode=" + number + "&title=" + encodeURIComponent(item.title) + "&poster=" + encodeURIComponent(item.poster || "")); }} className={"rounded-lg border p-4 text-left transition disabled:cursor-not-allowed disabled:opacity-40 " + (episode === number ? "border-[#D0A839]/70 bg-[#D0A839]/10" : "border-white/10 bg-[#0D0A14] hover:border-white/30")}><span className="text-[10px] uppercase tracking-widest text-[#D0A839]">Episode {number}</span><p className="mt-1 text-sm font-medium">Episode {number}</p></button>)}
       </div>
-      <button onClick={play} className="mt-5 inline-flex items-center gap-2 rounded-lg border border-[#D0A839]/50 px-5 py-3 text-sm text-[#FFE0C2]"><Play className="h-4 w-4"/> Play selected episode</button>
+      <button onClick={play} disabled={!canOpenPlayer} className="mt-5 inline-flex items-center gap-2 rounded-lg border border-[#D0A839]/50 px-5 py-3 text-sm text-[#FFE0C2] disabled:opacity-40"><Play className="h-4 w-4"/> Play selected episode</button>
     </section>}
     <p className="mx-auto mt-12 max-w-4xl px-4 text-center text-[10px] text-white/30">Metadata source: {item.source || "Catalogue provider"}. This app is not endorsed or certified by TMDB.</p>
   </main>;
