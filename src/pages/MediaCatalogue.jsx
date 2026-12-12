@@ -66,14 +66,14 @@ export default function MediaCatalogue({ kind = "tv" }) {
         <div className="relative mx-auto max-w-[1500px]">
           <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.32em] text-[#D0A839]">
             {isTv ? <Tv className="h-4 w-4" /> : <Film className="h-4 w-4" />}
-            {isTv ? "PRI-SHOW · SERIES ARCHIVE" : "PRI-MOVIE · FILM ARCHIVE"}
+            {isTv ? "PRI-SHOW · LIVE-ACTION SERIES" : "PRI-MOVIE · FILM ARCHIVE"}
           </p>
           <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight sm:text-6xl">
-            {isTv ? "Series, with the details." : "Movies, with the details."}
+            {isTv ? "Live-action series, with the details." : "Movies, with the details."}
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-white/60 sm:text-base">
             {isTv
-              ? "Explore TV series with release dates, summaries, ratings, season counts and episode information."
+              ? "Explore live-action TV and web series with release dates, summaries, ratings, season counts and episode information. Animated TV titles are filtered out where TMDB genre data identifies them."
               : "Explore films with release dates, summaries and community ratings."}
             {" "}Catalogue metadata is supplied by TMDB.
           </p>
@@ -82,7 +82,7 @@ export default function MediaCatalogue({ kind = "tv" }) {
             <div className="flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-white/15 bg-black/35 px-4">
               <Search className="h-4 w-4 shrink-0 text-white/40" />
               <input id="media-catalogue-search" value={query} onChange={(event) => setQuery(event.target.value)}
-                placeholder={isTv ? "Search series..." : "Search movies..."}
+                placeholder={isTv ? "Search live-action series..." : "Search movies..."}
                 className="h-12 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/35" />
             </div>
             <button type="submit" className="rounded-lg bg-[#D0A839] px-5 text-sm font-bold text-[#06050B] hover:bg-[#e0bc55]">Search</button>
