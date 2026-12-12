@@ -4,7 +4,7 @@ import { Search, CalendarDays, Star, Tv, Film, Loader2, RefreshCw } from "lucide
 
 function formatDate(value) {
   if (!value) return "Release date not announced";
-  if (/^\\d{4}$/.test(String(value))) return String(value);
+  if (/^\d{4}$/.test(String(value))) return String(value);
   const date = new Date(value + "T00:00:00");
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(date);
