@@ -3,6 +3,7 @@ import { Search, CalendarDays, Star, Tv, Film, Loader2, RefreshCw } from "lucide
 
 function formatDate(value) {
   if (!value) return "Release date not announced";
+  if (/^\\d{4}$/.test(String(value))) return String(value);
   const date = new Date(value + "T00:00:00");
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(date);
@@ -19,6 +20,7 @@ export default function MediaCatalogue({ kind = "tv" }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retryNonce, setRetryNonce] = useState(0);
+  const [attribution, setAttribution] = useState("catalogue provider");
 
   useEffect(() => {
     let alive = true;
@@ -40,6 +42,7 @@ export default function MediaCatalogue({ kind = "tv" }) {
       .then((data) => {
         if (!alive) return;
         setItems(Array.isArray(data.results) ? data.results : []);
+        setAttribution(data.attribution || "catalogue provider");
         setTotalPages(Math.max(1, Number(data.total_pages) || 1));
       })
       .catch((err) => { if (alive) setError(err.message || "Could not load the catalogue."); })
@@ -75,7 +78,7 @@ export default function MediaCatalogue({ kind = "tv" }) {
             {isTv
               ? "Explore live-action TV and web series with release dates, summaries, ratings, season counts and episode information. Animated TV titles are filtered out where TMDB genre data identifies them."
               : "Explore films with release dates, summaries and community ratings."}
-            {" "}Catalogue metadata is supplied by TMDB.
+            {" "}Catalogue metadata is supplied by {attribution}.
           </p>
           <form onSubmit={submitSearch} className="mt-8 flex max-w-2xl gap-2">
             <label className="sr-only" htmlFor="media-catalogue-search">Search titles</label>
@@ -141,7 +144,7 @@ export default function MediaCatalogue({ kind = "tv" }) {
         )}
       </section>
       <p className="mx-auto mt-12 max-w-4xl px-4 text-center text-[10px] leading-5 text-white/30">
-        This catalogue provides discovery and metadata only. Playback options are shown only when an authorized source is configured and verified.
+        Catalogue metadata is supplied by {attribution}. This catalogue provides discovery and metadata only; playback is available only when an authorized source is configured and verified.
       </p>
     </main>
   );
