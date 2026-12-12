@@ -30,6 +30,7 @@ function normalizeCinemeta(meta, kind) {
     status: "",
     seasons: seasons.length,
     episodes: videos.length,
+    seasonList: seasons.map((season) => ({ season, title: "Season " + season, episodes: videos.filter((v) => Number(v.season) === season).length, releaseDate: "" })),
     episodeList: videos.slice(0, 200).map((v) => ({
       id: String(v.id || ""),
       title: String(v.title || "Episode"),
