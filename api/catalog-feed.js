@@ -1,8 +1,12 @@
 async function cinemetaFeed(req,res,kind,mode,q,page){
  const type=kind==="tv"?"series":"movie";
  const base="https://v3-cinemeta.strem.io/catalog/"+type+"/top";
- const endpoint=mode==="search"?base+"/search="+encodeURIComponent(q)+".json":base+".json";
- const url=new URL(endpoint);url.searchParams.set("skip",String((page-1)*20));
+ const extra=[];
+ if(mode==="search")extra.push("search="+encodeURIComponent(q));
+ const skip=(page-1)*20;
+ if(skip>0)extra.push("skip="+skip);
+ const endpoint=base+(extra.length?"/"+extra.join("&"):"")+".json";
+ const url=new URL(endpoint);
  try{
   const data=await fetchRetry(url.toString());
   const metas=Array.isArray(data.metas)?data.metas:[];
