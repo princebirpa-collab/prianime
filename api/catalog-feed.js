@@ -8,7 +8,7 @@ async function cinemetaFeed(req,res,kind,mode,q,page){
   const metas=Array.isArray(data.metas)?data.metas:[];
   const results=metas.filter(x=>x&&x.id&&x.name&&!(Array.isArray(x.genres)&&x.genres.some(g=>String(g).toLowerCase()==="animation"))).slice(0,20).map(x=>{
    const release=String(x.releaseInfo||"");
-   const year=(release.match(/\\d{4}/)||[])[0]||"";
+   const year=(release.match(/\d{4}/)||[])[0]||"";
    return{id:String(x.id),title:String(x.name||"Untitled"),overview:String(x.description||"").slice(0,1200),poster:x.poster||null,backdrop:x.background||null,year,releaseDate:release,rating:Number(x.imdbRating)||0,seasons:0,episodes:0,genres:Array.isArray(x.genres)?x.genres:[],media_type:kind};
   });
   return send(res,200,{kind,mode,page,results,total_pages:metas.length>=20?page+1:page,total_results:null,attribution:"Cinemeta metadata",source:"Cinemeta"});
@@ -84,7 +84,7 @@ async function mediaDetail(req,res){
  const kind=String(req.query?.kind||"");const id=String(req.query?.id||"").trim();
  if(!["tv","movie"].includes(kind)||!id||id.length>120||!/^[\w.-]+$/.test(id))return send(res,400,{error:"A valid media kind and title ID are required."});
  const key=process.env.TMDB_API_KEY;
- if(key&&/^\\d+$/.test(id)){try{
+ if(key&&/^\d+$/.test(id)){try{
   const url=new URL("https://api.themoviedb.org/3/"+kind+"/"+encodeURIComponent(id));url.searchParams.set("api_key",key);url.searchParams.set("append_to_response","credits,videos");const data=await getJson(url.toString());const tv=kind==="tv";
   return send(res,200,{id:String(data.id),kind,title:data.name||data.title||"Untitled",overview:data.overview||"",poster:data.poster_path?"https://image.tmdb.org/t/p/w500"+data.poster_path:null,backdrop:data.backdrop_path?"https://image.tmdb.org/t/p/w1280"+data.backdrop_path:null,releaseDate:data.first_air_date||data.release_date||"",year:String(data.first_air_date||data.release_date||"").slice(0,4),rating:Number(data.vote_average)||0,genres:(data.genres||[]).map(g=>g.name),runtime:data.runtime||data.episode_run_time?.[0]||null,status:data.status||"",seasons:tv?(data.number_of_seasons||0):0,episodes:tv?(data.number_of_episodes||0):0,seasonList:(data.seasons||[]).map(s=>({season:s.season_number,title:s.name,episodes:s.episode_count,poster:s.poster_path?"https://image.tmdb.org/t/p/w342"+s.poster_path:null,releaseDate:s.air_date||""})),episodeList:[],cast:(data.credits?.cast||[]).slice(0,12).map(c=>({name:c.name,character:c.character,photo:c.profile_path?"https://image.tmdb.org/t/p/w185"+c.profile_path:null})),source:"TMDB"});
  }catch{}}
