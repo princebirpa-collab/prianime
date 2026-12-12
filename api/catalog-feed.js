@@ -32,6 +32,64 @@ async function tmdbFeed(req,res){
   return send(res,200,{kind,mode,page,results:(data.results||[]).filter(x=>x&&x.id&&x.poster_path&&(!Array.isArray(x.genre_ids)||!x.genre_ids.includes(16))).map(x=>({id:x.id,title:x.name||x.title||"Untitled",overview:String(x.overview||"").slice(0,1200),poster:x.poster_path?"https://image.tmdb.org/t/p/w500"+x.poster_path:null,backdrop:x.backdrop_path?"https://image.tmdb.org/t/p/w1280"+x.backdrop_path:null,year:String(x.first_air_date||x.release_date||"").slice(0,4),releaseDate:String(x.first_air_date||x.release_date||""),status:String(x.status||""),seasons:Number(x.number_of_seasons)||0,episodes:Number(x.number_of_episodes)||0,genres:Array.isArray(x.genre_ids)?x.genre_ids:[],rating:Number(x.vote_average)||0,media_type:kind})),total_pages:Math.min(500,data.total_pages||1),total_results:data.total_results||0,attribution:"TMDB metadata",source:"TMDB"});
  }catch{return cinemetaFeed(req,res,kind,mode,q,page);}
 }
+function send(res, status, payload) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=900");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.end(JSON.stringify(payload));
+}
+
+async function getJson(url) {
+  const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(6500) });
+  if (!response.ok) throw new Error("Provider returned " + response.status);
+  return response.json();
+}
+
+function normalizeCinemeta(meta, kind) {
+  const videos = Array.isArray(meta.videos) ? meta.videos : [];
+  const seasons = [...new Set(videos.map((v) => Number(v.season)).filter((n) => Number.isSafeInteger(n) && n > 0))].sort((a,b) => a-b);
+  return {
+    id: String(meta.id || ""),
+    kind,
+    title: String(meta.name || "Untitled"),
+    overview: String(meta.description || ""),
+    poster: meta.poster || null,
+    backdrop: meta.background || null,
+    releaseDate: String(meta.releaseInfo || ""),
+    year: String(meta.releaseInfo || "").match(/\d{4}/)?.[0] || "",
+    rating: Number(meta.imdbRating) || 0,
+    genres: Array.isArray(meta.genres) ? meta.genres : [],
+    runtime: meta.runtime || null,
+    status: "",
+    seasons: seasons.length,
+    episodes: videos.length,
+    seasonList: seasons.map((season) => ({ season, title: "Season " + season, episodes: videos.filter((v) => Number(v.season) === season).length, releaseDate: "" })),
+    episodeList: videos.slice(0, 200).map((v) => ({
+      id: String(v.id || ""),
+      title: String(v.title || "Episode"),
+      season: Number(v.season) || 1,
+      episode: Number(v.episode) || 1,
+      releaseDate: String(v.released || ""),
+      overview: String(v.overview || ""),
+      thumbnail: v.thumbnail || null
+    })),
+    cast: [],
+    source: "Cinemeta"
+  };
+}
+
+
+async function mediaDetail(req,res){
+ const kind=String(req.query?.kind||"");const id=String(req.query?.id||"").trim();
+ if(!["tv","movie"].includes(kind)||!id||id.length>120||!/[\\w.-]+/.test(id))return send(res,400,{error:"A valid media kind and title ID are required."});
+ const key=process.env.TMDB_API_KEY;
+ if(key&&/^\\d+$/.test(id)){try{
+  const url=new URL("https://api.themoviedb.org/3/"+kind+"/"+encodeURIComponent(id));url.searchParams.set("api_key",key);url.searchParams.set("append_to_response","credits,videos");const data=await getJson(url.toString());const tv=kind==="tv";
+  return send(res,200,{id:String(data.id),kind,title:data.name||data.title||"Untitled",overview:data.overview||"",poster:data.poster_path?"https://image.tmdb.org/t/p/w500"+data.poster_path:null,backdrop:data.backdrop_path?"https://image.tmdb.org/t/p/w1280"+data.backdrop_path:null,releaseDate:data.first_air_date||data.release_date||"",year:String(data.first_air_date||data.release_date||"").slice(0,4),rating:Number(data.vote_average)||0,genres:(data.genres||[]).map(g=>g.name),runtime:data.runtime||data.episode_run_time?.[0]||null,status:data.status||"",seasons:tv?(data.number_of_seasons||0):0,episodes:tv?(data.number_of_episodes||0):0,seasonList:(data.seasons||[]).map(s=>({season:s.season_number,title:s.name,episodes:s.episode_count,poster:s.poster_path?"https://image.tmdb.org/t/p/w342"+s.poster_path:null,releaseDate:s.air_date||""})),episodeList:[],cast:(data.credits?.cast||[]).slice(0,12).map(c=>({name:c.name,character:c.character,photo:c.profile_path?"https://image.tmdb.org/t/p/w185"+c.profile_path:null})),source:"TMDB"});
+ }catch{}}
+ try{const type=kind==="tv"?"series":"movie";const data=await getJson("https://v3-cinemeta.strem.io/meta/"+type+"/"+encodeURIComponent(id)+".json");if(!data.meta)return send(res,404,{error:"Title details were not found."});return send(res,200,normalizeCinemeta(data.meta,kind));}catch{return send(res,502,{error:"Title details are temporarily unavailable. Please retry."});}
+}
 const ANILIST="https://graphql.anilist.co", KITSU="https://kitsu.io/api/edge/anime";
 const QUERY=`query ($page:Int!,$sort:[MediaSort]!,$season:MediaSeason,$year:Int,$status:MediaStatus){Page(page:$page,perPage:25){pageInfo{total currentPage lastPage hasNextPage} media(type:ANIME,isAdult:false,season:$season,seasonYear:$year,status:$status,sort:$sort){id title{romaji english native} coverImage{large extraLarge} averageScore popularity episodes status format season seasonYear startDate{year month day} nextAiringEpisode{episode timeUntilAiring}}}}`;
 function send(res,status,payload){res.statusCode=status;res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("Cache-Control","public, s-maxage=300, stale-while-revalidate=900");res.setHeader("X-Content-Type-Options","nosniff");res.end(JSON.stringify(payload));}
@@ -40,6 +98,7 @@ function current(){const m=new Date().getUTCMonth();return{season:m<3?"WINTER":m
 function safe(entry){const a=entry.attributes||{},r=String(a.ageRating||"").toUpperCase(),g=String(a.ageRatingGuide||"").toUpperCase();return a.nsfw!==true&&!["R","R18","R18+","NC-17"].includes(r)&&!/(18\s*\\+|R18|NC-17|ADULT)/.test(g);}
 function normalizeKitsu(e){const a=e.attributes||{},t=a.titles||{};return{id:"kitsu-"+e.id,source:"kitsu",title:t.en||a.canonicalTitle||t.en_jp||"Untitled anime",image:a.posterImage?.large||a.posterImage?.original||a.posterImage?.medium||"",episodes:a.episodeCount||null,status:a.status||"current",format:a.showType||"TV",nextAiringEpisode:null,startDate:a.startDate||null};}
 export default async function handler(req,res){
+ if(String(req.query?.detail||"")==="1"){if(req.method!=="GET"){res.setHeader("Allow","GET");return send(res,405,{error:"Method not allowed"});}return mediaDetail(req,res);}
  if(String(req.query?.tmdb||'')==='1'){if(req.method!=='GET'){res.setHeader('Allow','GET');return send(res,405,{error:'Method not allowed'});}return tmdbFeed(req,res);}
 
  if(req.method!=="GET"){res.setHeader("Allow","GET");return send(res,405,{error:"Method not allowed"});}
