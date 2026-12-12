@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Search, CalendarDays, Star, Tv, Film, Loader2, RefreshCw } from "lucide-react";
 
 function formatDate(value) {
@@ -41,7 +42,7 @@ export default function MediaCatalogue({ kind = "tv" }) {
       })
       .then((data) => {
         if (!alive) return;
-        setItems(Array.isArray(data.results) ? data.results : []);
+        setItems((previous) => { const incoming = Array.isArray(data.results) ? data.results : []; if (page === 1) return incoming; const seen = new Set(previous.map((item) => String(item.id))); return [...previous, ...incoming.filter((item) => !seen.has(String(item.id)))]; });
         setAttribution(data.attribution || "catalogue provider");
         setTotalPages(Math.max(1, Number(data.total_pages) || 1));
       })
@@ -118,7 +119,7 @@ export default function MediaCatalogue({ kind = "tv" }) {
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
               {items.map((item) => (
-                <article key={item.id} className="group overflow-hidden rounded-lg border border-[#252A2D] bg-[#0D0A14] transition hover:border-[#D0A839]/50">
+                <Link key={item.id} to={"/media/" + kind + "/" + encodeURIComponent(item.id)} className="group block overflow-hidden rounded-lg border border-[#252A2D] bg-[#0D0A14] transition duration-300 hover:-translate-y-1 hover:border-[#D0A839]/50 hover:shadow-[0_16px_50px_rgba(0,0,0,.28)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D0A839]">
                   <div className="relative aspect-[2/3] overflow-hidden bg-[#111518]">
                     {item.poster ? <img src={item.poster} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" /> : <div className="grid h-full place-items-center text-white/25">{isTv ? <Tv/> : <Film/>}</div>}
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-3">
@@ -131,14 +132,13 @@ export default function MediaCatalogue({ kind = "tv" }) {
                     {isTv && <p className="text-[11px] text-white/45">{item.seasons ? `${item.seasons} seasons` : "Season count unavailable"} · {item.episodes ? `${item.episodes} episodes` : "Episode count unavailable"}</p>}
                     {item.overview && <p className="line-clamp-3 text-[11px] leading-5 text-white/45">{item.overview}</p>}
                   </div>
-                </article>
+                </Link>
               ))}
             </div>
             {!loading && items.length === 0 && <p className="py-16 text-center text-sm text-white/45">No matching titles found.</p>}
-            {loading && <div className="flex items-center justify-center gap-2 py-10 text-sm text-white/50"><Loader2 className="h-4 w-4 animate-spin"/> Loading catalogue…</div>}
+            {loading && <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6" aria-label="Loading more titles">{Array.from({ length: 6 }, (_, index) => <div key={index} className="overflow-hidden rounded-lg border border-white/5 bg-[#0D0A14]"><div className="aspect-[2/3] animate-pulse bg-white/[.06]"/><div className="space-y-2 p-3"><div className="h-3 w-3/4 animate-pulse rounded bg-white/[.08]"/><div className="h-3 w-1/2 animate-pulse rounded bg-white/[.06]"/></div></div>)}</div>}
             <div className="mt-10 flex items-center justify-center gap-3">
-              <button disabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)} className="rounded-full border border-white/15 px-5 py-2.5 text-xs disabled:opacity-30">Previous</button>
-              <button disabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)} className="rounded-full border border-[#D0A839]/50 px-5 py-2.5 text-xs text-[#FFE0C2] disabled:opacity-30">Next page</button>
+              <button disabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)} className="rounded-full border border-[#D0A839]/50 px-6 py-3 text-xs font-semibold text-[#FFE0C2] transition hover:bg-[#D0A839]/10 disabled:opacity-30">{loading ? "Loading…" : page >= totalPages ? "No more titles" : "Load more titles"}</button>
             </div>
           </>
         )}
