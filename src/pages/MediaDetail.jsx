@@ -22,7 +22,7 @@ export default function MediaDetail() {
     let active = true;
     setLoading(true);
     setError("");
-    fetch("/api/media-detail?kind=" + encodeURIComponent(kind) + "&id=" + encodeURIComponent(id), { headers: { Accept: "application/json" } })
+    fetch("/api/catalog-feed?detail=1&kind=" + encodeURIComponent(kind) + "&id=" + encodeURIComponent(id), { headers: { Accept: "application/json" } })
       .then(async (response) => {
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "Could not load title details.");
