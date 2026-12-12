@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import { Search, CalendarDays, Star, Tv, Film, Loader2, RefreshCw } from "lucide-react";
 
-const PAGE_SIZE = 20;
-
 function formatDate(value) {
   if (!value) return "Release date not announced";
   const date = new Date(value + "T00:00:00");
@@ -20,6 +18,7 @@ export default function MediaCatalogue({ kind = "tv" }) {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retryNonce, setRetryNonce] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -46,7 +45,7 @@ export default function MediaCatalogue({ kind = "tv" }) {
       .catch((err) => { if (alive) setError(err.message || "Could not load the catalogue."); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [kind, mode, committedQuery, page]);
+  }, [kind, mode, committedQuery, page, retryNonce]);
 
   const submitSearch = (event) => {
     event.preventDefault();
@@ -106,7 +105,7 @@ export default function MediaCatalogue({ kind = "tv" }) {
           <div role="alert" className="rounded-xl border border-[#E5435E]/30 bg-[#E5435E]/[.06] p-6">
             <p className="font-semibold">Could not load titles</p>
             <p className="mt-2 text-sm text-white/60">{error}</p>
-            <button onClick={() => setPage((value) => value)} className="mt-4 inline-flex items-center gap-2 text-sm text-[#FFE0C2]"><RefreshCw className="h-4 w-4"/> Retry</button>
+            <button onClick={() => setRetryNonce((value) => value + 1)} className="mt-4 inline-flex items-center gap-2 text-sm text-[#FFE0C2]"><RefreshCw className="h-4 w-4"/> Retry</button>
           </div>
         ) : (
           <>
