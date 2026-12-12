@@ -1,0 +1,149 @@
+import { useEffect, useState } from "react";
+import { Search, CalendarDays, Star, Tv, Film, Loader2, RefreshCw } from "lucide-react";
+
+const PAGE_SIZE = 20;
+
+function formatDate(value) {
+  if (!value) return "Release date not announced";
+  const date = new Date(value + "T00:00:00");
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(date);
+}
+
+export default function MediaCatalogue({ kind = "tv" }) {
+  const isTv = kind === "tv";
+  const [query, setQuery] = useState("");
+  const [committedQuery, setCommittedQuery] = useState("");
+  const [mode, setMode] = useState("popular");
+  const [page, setPage] = useState(1);
+  const [items, setItems] = useState([]);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    setError("");
+    const params = new URLSearchParams({
+      tmdb: "1",
+      kind,
+      mode: committedQuery ? "search" : mode,
+      page: String(page),
+    });
+    if (committedQuery) params.set("q", committedQuery);
+    fetch("/api/catalog-feed?" + params.toString(), { headers: { Accept: "application/json" } })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Catalogue is temporarily unavailable.");
+        return data;
+      })
+      .then((data) => {
+        if (!alive) return;
+        setItems(Array.isArray(data.results) ? data.results : []);
+        setTotalPages(Math.max(1, Number(data.total_pages) || 1));
+      })
+      .catch((err) => { if (alive) setError(err.message || "Could not load the catalogue."); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [kind, mode, committedQuery, page]);
+
+  const submitSearch = (event) => {
+    event.preventDefault();
+    setPage(1);
+    setCommittedQuery(query.trim());
+  };
+  const changeMode = (next) => {
+    setMode(next);
+    setCommittedQuery("");
+    setQuery("");
+    setPage(1);
+  };
+
+  return (
+    <main className="min-h-[70vh] bg-[#06050B] pb-20 text-[#FAF5F7]">
+      <header className="relative isolate overflow-hidden border-b border-[#252A2D] bg-[#0D0A14] px-4 py-14 sm:px-8 lg:px-12">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_0%,rgba(208,168,57,.13),transparent_55%)]" />
+        <div className="relative mx-auto max-w-[1500px]">
+          <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.32em] text-[#D0A839]">
+            {isTv ? <Tv className="h-4 w-4" /> : <Film className="h-4 w-4" />}
+            {isTv ? "PRI-SHOW · SERIES ARCHIVE" : "PRI-MOVIE · FILM ARCHIVE"}
+          </p>
+          <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight sm:text-6xl">
+            {isTv ? "Series, with the details." : "Movies, with the details."}
+          </h1>
+          <p className="mt-4 max-w-2xl text-sm leading-7 text-white/60 sm:text-base">
+            {isTv
+              ? "Explore TV series with release dates, summaries, ratings, season counts and episode information."
+              : "Explore films with release dates, summaries and community ratings."}
+            {" "}Catalogue metadata is supplied by TMDB.
+          </p>
+          <form onSubmit={submitSearch} className="mt-8 flex max-w-2xl gap-2">
+            <label className="sr-only" htmlFor="media-catalogue-search">Search titles</label>
+            <div className="flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-white/15 bg-black/35 px-4">
+              <Search className="h-4 w-4 shrink-0 text-white/40" />
+              <input id="media-catalogue-search" value={query} onChange={(event) => setQuery(event.target.value)}
+                placeholder={isTv ? "Search series..." : "Search movies..."}
+                className="h-12 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/35" />
+            </div>
+            <button type="submit" className="rounded-lg bg-[#D0A839] px-5 text-sm font-bold text-[#06050B] hover:bg-[#e0bc55]">Search</button>
+          </form>
+          {!committedQuery && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              {[["popular", "Popular"], ["trending", "Trending"]].map(([id, label]) => (
+                <button key={id} type="button" onClick={() => changeMode(id)}
+                  className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${mode === id ? "border-[#D0A839]/70 bg-[#D0A839]/10 text-[#FFE0C2]" : "border-white/15 text-white/55 hover:text-white"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </header>
+
+      <section className="mx-auto max-w-[1500px] px-4 pt-8 sm:px-8 lg:px-12">
+        {error ? (
+          <div role="alert" className="rounded-xl border border-[#E5435E]/30 bg-[#E5435E]/[.06] p-6">
+            <p className="font-semibold">Could not load titles</p>
+            <p className="mt-2 text-sm text-white/60">{error}</p>
+            <button onClick={() => setPage((value) => value)} className="mt-4 inline-flex items-center gap-2 text-sm text-[#FFE0C2]"><RefreshCw className="h-4 w-4"/> Retry</button>
+          </div>
+        ) : (
+          <>
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <p className="text-xs uppercase tracking-[.2em] text-white/45">{committedQuery ? `Search results · ${committedQuery}` : mode + " titles"}</p>
+              <p className="text-xs text-white/40">Page {page} of {totalPages}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+              {items.map((item) => (
+                <article key={item.id} className="group overflow-hidden rounded-lg border border-[#252A2D] bg-[#0D0A14] transition hover:border-[#D0A839]/50">
+                  <div className="relative aspect-[2/3] overflow-hidden bg-[#111518]">
+                    {item.poster ? <img src={item.poster} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" /> : <div className="grid h-full place-items-center text-white/25">{isTv ? <Tv/> : <Film/>}</div>}
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-3">
+                      <h2 className="line-clamp-2 text-sm font-semibold text-white">{item.title}</h2>
+                    </div>
+                  </div>
+                  <div className="space-y-2 p-3">
+                    <p className="flex items-center gap-1.5 text-[11px] text-[#FFE0C2]/80"><CalendarDays className="h-3.5 w-3.5 shrink-0"/>{formatDate(item.releaseDate)}</p>
+                    <p className="flex items-center gap-1.5 text-[11px] text-white/55"><Star className="h-3.5 w-3.5 text-[#D0A839]"/>{Number(item.rating || 0).toFixed(1)} / 10</p>
+                    {isTv && <p className="text-[11px] text-white/45">{item.seasons ? `${item.seasons} seasons` : "Season count unavailable"} · {item.episodes ? `${item.episodes} episodes` : "Episode count unavailable"}</p>}
+                    {item.overview && <p className="line-clamp-3 text-[11px] leading-5 text-white/45">{item.overview}</p>}
+                  </div>
+                </article>
+              ))}
+            </div>
+            {!loading && items.length === 0 && <p className="py-16 text-center text-sm text-white/45">No matching titles found.</p>}
+            {loading && <div className="flex items-center justify-center gap-2 py-10 text-sm text-white/50"><Loader2 className="h-4 w-4 animate-spin"/> Loading catalogue…</div>}
+            <div className="mt-10 flex items-center justify-center gap-3">
+              <button disabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)} className="rounded-full border border-white/15 px-5 py-2.5 text-xs disabled:opacity-30">Previous</button>
+              <button disabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)} className="rounded-full border border-[#D0A839]/50 px-5 py-2.5 text-xs text-[#FFE0C2] disabled:opacity-30">Next page</button>
+            </div>
+          </>
+        )}
+      </section>
+      <p className="mx-auto mt-12 max-w-4xl px-4 text-center text-[10px] leading-5 text-white/30">
+        This catalogue provides discovery and metadata only. Playback options are shown only when an authorized source is configured and verified.
+      </p>
+    </main>
+  );
+}
