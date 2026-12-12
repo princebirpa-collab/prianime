@@ -82,7 +82,7 @@ function normalizeCinemeta(meta, kind) {
 
 async function mediaDetail(req,res){
  const kind=String(req.query?.kind||"");const id=String(req.query?.id||"").trim();
- if(!["tv","movie"].includes(kind)||!id||id.length>120||!/[\\w.-]+/.test(id))return send(res,400,{error:"A valid media kind and title ID are required."});
+ if(!["tv","movie"].includes(kind)||!id||id.length>120||!/^[\w.-]+$/.test(id))return send(res,400,{error:"A valid media kind and title ID are required."});
  const key=process.env.TMDB_API_KEY;
  if(key&&/^\\d+$/.test(id)){try{
   const url=new URL("https://api.themoviedb.org/3/"+kind+"/"+encodeURIComponent(id));url.searchParams.set("api_key",key);url.searchParams.set("append_to_response","credits,videos");const data=await getJson(url.toString());const tv=kind==="tv";
