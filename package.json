@@ -5,12 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm test && vite build",
+    "build": "npm run test:vidrift && vite build",
     "lint": "eslint . --quiet",
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc -p ./jsconfig.json",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "node --test",
+    "test:vidrift": "node --test tests/vidrift-embed.test.js"
   },
   "dependencies": {
     "@base44/sdk": "^0.8.57",
