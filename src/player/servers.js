@@ -24,7 +24,7 @@ function buildVixSrcUrl(ep) {
 }
 
 
-function buildVidriftUrl(ep) {
+export function buildVidriftUrl(ep) {
   if (!ep || typeof ep !== "object") return null;
   const episode = Number(ep.episode);
   const season = Number(ep.season);
