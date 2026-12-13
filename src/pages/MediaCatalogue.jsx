@@ -81,6 +81,12 @@ export default function MediaCatalogue({ kind = "tv" }) {
               : "Explore films with release dates, summaries and community ratings."}
             {" "}Catalogue metadata is supplied by {attribution}.
           </p>
+          {!isTv && (
+            <a href="https://www.releases.com/calendar/movies" target="_blank" rel="noopener noreferrer"
+              className="mt-5 inline-flex items-center gap-2 rounded-lg border border-[#D0A839]/50 px-4 py-2.5 text-xs font-semibold text-[#FFE0C2] transition hover:border-[#D0A839] hover:bg-[#D0A839]/10">
+              <CalendarDays className="h-4 w-4" /> Open Releases.com movie release calendar
+            </a>
+          )}
           <form onSubmit={submitSearch} className="mt-8 flex max-w-2xl gap-2">
             <label className="sr-only" htmlFor="media-catalogue-search">Search titles</label>
             <div className="flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-white/15 bg-black/35 px-4">
