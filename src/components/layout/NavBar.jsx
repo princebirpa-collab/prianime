@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
-import { Menu, Search, X, Compass, Clapperboard, Film, Sparkles, Wand2, Settings, Loader2, Users, Trophy, Users2, Tv2, BookOpen, Music2, Gamepad2 } from "lucide-react";
+import { Menu, Search, X, Compass, Clapperboard, Film, Sparkles, Wand2, Settings, Loader2, Users, Trophy, Users2, Tv2, BookOpen, Music2, Gamepad2, CalendarDays } from "lucide-react";
 import { useProfile } from "@/lib/profile";
 import { callAniList } from "@/lib/animeApi";
 import ThemeMenu from "@/components/layout/ThemeMenu";
@@ -11,6 +11,7 @@ export const NAV_LINKS = [
   { to: "/browse", label: "Anime", icon: Film },
   { to: "/shows", label: "TV Shows", icon: Tv2 },
   { to: "/movies", label: "Movies", icon: Clapperboard },
+  { to: "/releases", label: "Release Radar", icon: CalendarDays },
   { to: "/music", label: "Music", icon: Music2 },
   { to: "/games", label: "Games", icon: Gamepad2 },
   { to: "/reels", label: "Reels", icon: Clapperboard },
