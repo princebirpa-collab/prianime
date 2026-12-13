@@ -37,8 +37,8 @@ export default function MediaDetail() {
   const seasons = item?.seasonList?.filter((s) => Number(s.season) > 0) || [];
   const selectedSeason = seasons.find((s) => Number(s.season) === Number(season));
   const episodeCount = selectedSeason?.episodes || (isTv ? Math.max(1, Math.min(item?.episodes || 1, 80)) : 1);
-  const playerId = String(item?.playbackId || (/^\\d+$/.test(String(id)) ? id : ""));
-  const canOpenPlayer = /^\\d+$/.test(playerId);
+  const playerId = String(item?.playbackId || (/^[0-9]+$/.test(String(id)) ? id : ""));
+  const canOpenPlayer = /^[0-9]+$/.test(playerId);
   const play = () => navigate("/player?type=" + kind + "&id=" + encodeURIComponent(playerId) + "&season=" + season + "&episode=" + episode + "&title=" + encodeURIComponent(item?.title || "") + "&poster=" + encodeURIComponent(item?.poster || ""));
 
   if (loading) return <main className="min-h-[65vh] bg-[#06050B] px-4 py-20 text-white"><div className="mx-auto max-w-6xl animate-pulse"><div className="h-8 w-48 rounded bg-white/10"/><div className="mt-8 grid gap-8 md:grid-cols-[260px_1fr]"><div className="aspect-[2/3] rounded-xl bg-white/10"/><div className="space-y-4"><div className="h-10 w-3/4 rounded bg-white/10"/><div className="h-4 w-full rounded bg-white/10"/><div className="h-4 w-5/6 rounded bg-white/10"/></div></div></div></main>;
