@@ -22,18 +22,18 @@ async function tmdbFeed(req,res){
  const kind=String(req.query?.kind||"tv");
  if(!["tv","movie"].includes(kind))return send(res,400,{error:"Invalid kind"});
  const mode=String(req.query?.mode||"trending");
- if(!["trending","popular","search"].includes(mode))return send(res,400,{error:"Invalid mode"});
+ if(!["trending","popular","search","upcoming"].includes(mode))return send(res,400,{error:"Invalid mode"});
  const q=String(req.query?.q||"").trim().slice(0,120);
  if(mode==="search"&&!q)return send(res,400,{error:"Search query required"});
  const page=Math.max(1,Math.min(500,parseInt(req.query?.page,10)||1));
  const auth=tmdbAuth();
  if(!auth)return cinemetaFeed(req,res,kind,mode,q,page);
- const path=mode==="search"?`search/${kind}`:mode==="trending"?`trending/${kind}/week`:`${kind}/popular`;
+ const path=mode==="search"?`search/${kind}`:mode==="trending"?`trending/${kind}/week`:mode==="upcoming"?(kind==="movie"?"movie/upcoming":"discover/tv"):`${kind}/popular`;
  const url=new URL(`https://api.themoviedb.org/3/${path}`);
- if(auth.key)url.searchParams.set("api_key",auth.key);url.searchParams.set("page",String(page));if(q)url.searchParams.set("query",q);
+ if(auth.key)url.searchParams.set("api_key",auth.key);url.searchParams.set("page",String(page));if(q)url.searchParams.set("query",q);if(mode==="upcoming"){url.searchParams.set("region","IN");if(kind==="tv"){const today=new Date().toISOString().slice(0,10);const later=new Date(Date.now()+90*86400000).toISOString().slice(0,10);url.searchParams.set("air_date.gte",today);url.searchParams.set("air_date.lte",later);url.searchParams.set("sort_by","first_air_date.asc");}}
  try{
   const data=await fetchRetry(url.toString(),{headers:auth.headers});
-  return send(res,200,{kind,mode,page,results:(data.results||[]).filter(x=>x&&x.id&&x.poster_path&&(!Array.isArray(x.genre_ids)||!x.genre_ids.includes(16))).map(x=>({id:x.id,title:x.name||x.title||"Untitled",overview:String(x.overview||"").slice(0,1200),poster:x.poster_path?"https://image.tmdb.org/t/p/w500"+x.poster_path:null,backdrop:x.backdrop_path?"https://image.tmdb.org/t/p/w1280"+x.backdrop_path:null,year:String(x.first_air_date||x.release_date||"").slice(0,4),releaseDate:String(x.first_air_date||x.release_date||""),status:String(x.status||""),seasons:Number(x.number_of_seasons)||0,episodes:Number(x.number_of_episodes)||0,genres:Array.isArray(x.genre_ids)?x.genre_ids:[],rating:Number(x.vote_average)||0,media_type:kind})),total_pages:Math.min(500,data.total_pages||1),total_results:data.total_results||0,attribution:"TMDB metadata",source:"TMDB"});
+  return send(res,200,{kind,mode,page,region:mode==="upcoming"?"IN":undefined,results:(data.results||[]).filter(x=>x&&x.id&&x.poster_path&&(!Array.isArray(x.genre_ids)||!x.genre_ids.includes(16))).map(x=>({id:x.id,title:x.name||x.title||"Untitled",overview:String(x.overview||"").slice(0,1200),poster:x.poster_path?"https://image.tmdb.org/t/p/w500"+x.poster_path:null,backdrop:x.backdrop_path?"https://image.tmdb.org/t/p/w1280"+x.backdrop_path:null,year:String(x.first_air_date||x.release_date||"").slice(0,4),releaseDate:String(x.first_air_date||x.release_date||""),status:String(x.status||""),seasons:Number(x.number_of_seasons)||0,episodes:Number(x.number_of_episodes)||0,genres:Array.isArray(x.genre_ids)?x.genre_ids:[],rating:Number(x.vote_average)||0,media_type:kind})),total_pages:Math.min(500,data.total_pages||1),total_results:data.total_results||0,attribution:"TMDB metadata",source:"TMDB"});
  }catch{return cinemetaFeed(req,res,kind,mode,q,page);}
 }
 function send(res, status, payload) {
