@@ -103,17 +103,17 @@ function normalizeCinemeta(meta, kind) {
 
 async function mediaDetail(req,res){
  const kind=String(req.query?.kind||"");const originalId=String(req.query?.id||"").trim();
- if(!["tv","movie"].includes(kind)||!originalId||originalId.length>120||!/^[\\w.-]+$/.test(originalId))return send(res,400,{error:"A valid media kind and title ID are required."});
+ if(!["tv","movie"].includes(kind)||!originalId||originalId.length>120||!/^[\w.-]+$/.test(originalId))return send(res,400,{error:"A valid media kind and title ID are required."});
  const auth=tmdbAuth();
  if(auth){
   try{
    let tmdbId=originalId;
-   if(/^tt\\d+$/.test(originalId)){
+   if(/^tt\d+$/.test(originalId)){
     const found=await tmdbJson("find/"+encodeURIComponent(originalId),{external_source:"imdb_id"});
     const matches=kind==="tv"?(found.tv_results||[]):(found.movie_results||[]);
     if(matches.length)tmdbId=String(matches[0].id);
    }
-   if(/^\\d+$/.test(tmdbId)){
+   if(/^\d+$/.test(tmdbId)){
     const tv=kind==="tv";
     const data=await tmdbJson(kind+"/"+encodeURIComponent(tmdbId),{append_to_response:"credits,videos"});
     let releaseDate=data.first_air_date||data.release_date||"",releaseDateRegion="TMDB";
