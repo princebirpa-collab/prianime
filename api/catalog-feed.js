@@ -105,6 +105,12 @@ async function mediaDetail(req,res){
  const kind=String(req.query?.kind||"");const originalId=String(req.query?.id||"").trim();
  if(!["tv","movie"].includes(kind)||!originalId||originalId.length>120||!/^[\w.-]+$/.test(originalId))return send(res,400,{error:"A valid media kind and title ID are required."});
  const auth=tmdbAuth();
+ // A numeric ID from the Movies/Series catalogue is a TMDB ID. Do not
+ // send it to Cinemeta as if it were an IMDb ID when TMDB credentials
+ // are missing; return an actionable configuration error instead.
+ if(!auth && /^\\d+$/.test(originalId)){
+  return send(res,503,{error:"TMDB credentials are not configured. Add TMDB_API_READ_ACCESS_TOKEN (recommended) or TMDB_API_KEY to the Vercel Production environment, then redeploy.",code:"TMDB_CREDENTIALS_MISSING"});
+ }
  if(auth){
   try{
    let tmdbId=originalId;
