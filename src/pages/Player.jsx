@@ -331,7 +331,15 @@ export default function Player() {
           ) : playerUrl ? (
             <iframe ref={frameRef} key={selectedServer.key + playerUrl} src={playerUrl} title={selectedServer.label} onLoad={() => {
               if (selectedServer.key === "vidrift") {
-                frameRef.current?.contentWindow?.postMessage({ type: "vidrift:get-state" }, "https://embed.vidrift.net");
+                const target = frameRef.current?.contentWindow;
+                if (!target) return;
+                target.postMessage({ type: "vidrift:get-state" }, "https://embed.vidrift.net");
+                if (type === "tv") {
+                  target.postMessage({
+                    type: "vidrift:nextup-info",
+                    next: { season, episode: episode + 1 },
+                  }, "https://embed.vidrift.net");
+                }
               }
             }} className="absolute inset-0 h-full w-full border-0" allowFullScreen allow={selectedServer.allow || "autoplay; encrypted-media; fullscreen; picture-in-picture"} {...(selectedServer.sandbox ? { sandbox: selectedServer.sandbox } : {})} referrerPolicy={selectedServer.referrerPolicy || "no-referrer"} />
           ) : (
