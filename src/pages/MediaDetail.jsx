@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CalendarDays, Clock3, Play, Star, Tv, Film } from "lucide-react";
+import { buildVidriftUrl } from "@/player/servers";
 
 function dateLabel(value) {
   if (!value) return "Release date unavailable";
@@ -17,6 +18,8 @@ export default function MediaDetail() {
   const [error, setError] = useState("");
   const [season, setSeason] = useState(1);
   const [episode, setEpisode] = useState(1);
+  const [playerOpen, setPlayerOpen] = useState(false);
+  const playerSectionRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -39,7 +42,12 @@ export default function MediaDetail() {
   const episodeCount = selectedSeason?.episodes || (isTv ? Math.max(1, Math.min(item?.episodes || 1, 80)) : 1);
   const playerId = String(item?.playbackId || (/^[0-9]+$/.test(String(id)) ? id : ""));
   const canOpenPlayer = /^[0-9]+$/.test(playerId);
-  const play = () => navigate("/player?type=" + kind + "&id=" + encodeURIComponent(playerId) + "&season=" + season + "&episode=" + episode + "&server=vidrift&title=" + encodeURIComponent(item?.title || "") + "&poster=" + encodeURIComponent(item?.poster || ""));
+  const embeddedPlayerUrl = canOpenPlayer ? buildVidriftUrl({ type: kind, tmdbId: playerId, season, episode, title: item?.title || "" }) : "";
+  const play = () => setPlayerOpen(true);
+
+  useEffect(() => {
+    if (playerOpen) playerSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [playerOpen]);
 
   if (loading) return <main className="min-h-[65vh] bg-[#06050B] px-4 py-20 text-white"><div className="mx-auto max-w-6xl animate-pulse"><div className="h-8 w-48 rounded bg-white/10"/><div className="mt-8 grid gap-8 md:grid-cols-[260px_1fr]"><div className="aspect-[2/3] rounded-xl bg-white/10"/><div className="space-y-4"><div className="h-10 w-3/4 rounded bg-white/10"/><div className="h-4 w-full rounded bg-white/10"/><div className="h-4 w-5/6 rounded bg-white/10"/></div></div></div></main>;
   if (error || !item) return <main className="min-h-[65vh] bg-[#06050B] px-4 py-20 text-white"><div className="mx-auto max-w-2xl rounded-xl border border-[#E5435E]/30 p-6"><p className="font-semibold">Details unavailable</p><p className="mt-2 text-sm text-white/60">{error || "This title was not found."}</p><button onClick={() => window.location.reload()} className="mt-4 rounded-lg bg-[#D0A839] px-4 py-2 text-sm font-semibold text-black">Retry</button></div></main>;
@@ -72,11 +80,16 @@ export default function MediaDetail() {
         </div>
       </div>
     </section>
+    {playerOpen && embeddedPlayerUrl && <section ref={playerSectionRef} className="mx-auto max-w-[1400px] scroll-mt-6 px-4 pt-10 sm:px-8 lg:px-12">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] uppercase tracking-[.25em] text-[#D0A839]">Now playing</p><h2 className="mt-1 text-xl font-semibold">{item.title}{isTv ? ` · S${season} E${episode}` : ""}</h2></div><button type="button" onClick={() => setPlayerOpen(false)} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-white/65 hover:border-white/30">Close player</button></div>
+      <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-black shadow-2xl"><iframe key={embeddedPlayerUrl} src={embeddedPlayerUrl} title={`${item.title} ${isTv ? `Season ${season} Episode ${episode}` : "Movie"} player`} className="absolute inset-0 h-full w-full border-0" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="origin" loading="lazy" /></div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-[10px] leading-5 text-white/40">Third-party Vidrift embed. Playback availability and content permissions depend on the provider and rights holder.</p><button type="button" onClick={() => navigate("/player?type=" + kind + "&id=" + encodeURIComponent(playerId) + "&season=" + season + "&episode=" + episode + "&server=vidrift&title=" + encodeURIComponent(item.title || "") + "&poster=" + encodeURIComponent(item.poster || ""))} className="rounded-lg border border-[#D0A839]/45 px-4 py-2 text-xs font-semibold text-[#FFE0C2] hover:bg-[#D0A839]/10">Open full player &amp; all servers</button></div>
+    </section>}
     {isTv && <section className="mx-auto max-w-[1400px] px-4 pt-10 sm:px-8 lg:px-12">
       <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-[10px] uppercase tracking-[.25em] text-[#D0A839]">Episode guide</p><h2 className="mt-2 text-2xl font-semibold">Seasons & episodes</h2></div>
       {seasons.length > 0 && <select value={season} onChange={(e) => { setSeason(Number(e.target.value)); setEpisode(1); }} className="rounded-lg border border-white/15 bg-[#0D0A14] px-4 py-3 text-sm text-white">{seasons.map((s) => <option key={s.season} value={s.season}>Season {s.season} · {s.episodes} eps</option>)}</select>}</div>
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {Array.from({ length: Math.min(Number(episodeCount) || 1, 80) }, (_, index) => index + 1).map((number) => <button key={number} disabled={!canOpenPlayer} onClick={() => { setEpisode(number); navigate("/player?type=tv&id=" + encodeURIComponent(playerId) + "&season=" + season + "&episode=" + number + "&server=vidrift&title=" + encodeURIComponent(item.title) + "&poster=" + encodeURIComponent(item.poster || "")); }} className={"rounded-lg border p-4 text-left transition disabled:cursor-not-allowed disabled:opacity-40 " + (episode === number ? "border-[#D0A839]/70 bg-[#D0A839]/10" : "border-white/10 bg-[#0D0A14] hover:border-white/30")}><span className="text-[10px] uppercase tracking-widest text-[#D0A839]">Episode {number}</span><p className="mt-1 text-sm font-medium">Episode {number}</p></button>)}
+        {Array.from({ length: Math.min(Number(episodeCount) || 1, 80) }, (_, index) => index + 1).map((number) => <button key={number} disabled={!canOpenPlayer} onClick={() => { setEpisode(number); setPlayerOpen(true); }} className={"rounded-lg border p-4 text-left transition disabled:cursor-not-allowed disabled:opacity-40 " + (episode === number ? "border-[#D0A839]/70 bg-[#D0A839]/10" : "border-white/10 bg-[#0D0A14] hover:border-white/30")}><span className="text-[10px] uppercase tracking-widest text-[#D0A839]">Episode {number}</span><p className="mt-1 text-sm font-medium">Episode {number}</p></button>)}
       </div>
       <button onClick={play} disabled={!canOpenPlayer} className="mt-5 inline-flex items-center gap-2 rounded-lg border border-[#D0A839]/50 px-5 py-3 text-sm text-[#FFE0C2] disabled:opacity-40"><Play className="h-4 w-4"/> Watch Now</button>
     </section>}
