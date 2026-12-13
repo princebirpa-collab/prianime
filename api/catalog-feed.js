@@ -27,6 +27,7 @@ async function tmdbFeed(req,res){
  if(mode==="search"&&!q)return send(res,400,{error:"Search query required"});
  const page=Math.max(1,Math.min(500,parseInt(req.query?.page,10)||1));
  const auth=tmdbAuth();
+ if(!auth&&mode==="upcoming")return send(res,503,{error:"Upcoming release dates require TMDB_API_KEY or TMDB_API_READ_ACCESS_TOKEN in Vercel Production environment."});
  if(!auth)return cinemetaFeed(req,res,kind,mode,q,page);
  const path=mode==="search"?`search/${kind}`:mode==="trending"?`trending/${kind}/week`:mode==="upcoming"?(kind==="movie"?"movie/upcoming":"discover/tv"):`${kind}/popular`;
  const url=new URL(`https://api.themoviedb.org/3/${path}`);
