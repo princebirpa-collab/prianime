@@ -22,14 +22,14 @@ async function tmdbFeed(req,res){
  const kind=String(req.query?.kind||"tv");
  if(!["tv","movie"].includes(kind))return send(res,400,{error:"Invalid kind"});
  const mode=String(req.query?.mode||"trending");
- if(!["trending","popular","search","upcoming"].includes(mode))return send(res,400,{error:"Invalid mode"});
+ if(!["trending","popular","top_rated","search","upcoming"].includes(mode))return send(res,400,{error:"Invalid mode"});
  const q=String(req.query?.q||"").trim().slice(0,120);
  if(mode==="search"&&!q)return send(res,400,{error:"Search query required"});
  const page=Math.max(1,Math.min(500,parseInt(req.query?.page,10)||1));
  const auth=tmdbAuth();
  if(!auth&&mode==="upcoming")return send(res,503,{error:"Upcoming release dates require TMDB_API_KEY or TMDB_API_READ_ACCESS_TOKEN in Vercel Production environment."});
  if(!auth)return cinemetaFeed(req,res,kind,mode,q,page);
- const path=mode==="search"?`search/${kind}`:mode==="trending"?`trending/${kind}/week`:mode==="upcoming"?(kind==="movie"?"movie/upcoming":"discover/tv"):`${kind}/popular`;
+ const path=mode==="search"?`search/${kind}`:mode==="trending"?`trending/${kind}/week`:mode==="upcoming"?(kind==="movie"?"movie/upcoming":"discover/tv"):mode==="top_rated"?`${kind}/top_rated`:`${kind}/popular`;
  const url=new URL(`https://api.themoviedb.org/3/${path}`);
  if(auth.key)url.searchParams.set("api_key",auth.key);url.searchParams.set("page",String(page));if(q)url.searchParams.set("query",q);if(mode==="upcoming"){url.searchParams.set("region","IN");if(kind==="tv"){const today=new Date().toISOString().slice(0,10);const later=new Date(Date.now()+90*86400000).toISOString().slice(0,10);url.searchParams.set("air_date.gte",today);url.searchParams.set("air_date.lte",later);url.searchParams.set("sort_by","first_air_date.asc");}}
  try{

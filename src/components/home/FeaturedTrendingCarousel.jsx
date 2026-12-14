@@ -33,9 +33,9 @@ export default function FeaturedTrendingCarousel() {
             key={featured.id}
             src={featured.cover || featured.banner}
             alt=""
-            className="h-full w-full scale-110 object-cover opacity-[.20] blur-2xl"
+            className="h-full w-full scale-105 object-cover opacity-[.34] blur-[2px]"
           />
-          <div className="absolute inset-0 bg-[#06050B]/80" />
+          <div className="absolute inset-0 bg-[#06050B]/75" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#06050B] via-[#06050B]/90 to-[#06050B]/65" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#06050B] via-transparent to-[#06050B]/35" />
         </div>

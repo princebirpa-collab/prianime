@@ -99,7 +99,7 @@ export default function MediaCatalogue({ kind = "tv" }) {
           </form>
           {!committedQuery && (
             <div className="mt-5 flex flex-wrap gap-2">
-              {[["popular", "Popular"], ["trending", "Trending"]].map(([id, label]) => (
+              {[["popular", "Popular"], ["trending", "Trending"], ["top_rated", "Top 10"]].map(([id, label]) => (
                 <button key={id} type="button" onClick={() => changeMode(id)}
                   className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${mode === id ? "border-[#D0A839]/70 bg-[#D0A839]/10 text-[#FFE0C2]" : "border-white/15 text-white/55 hover:text-white"}`}>
                   {label}
@@ -120,15 +120,15 @@ export default function MediaCatalogue({ kind = "tv" }) {
         ) : (
           <>
             <div className="mb-5 flex items-center justify-between gap-3">
-              <p className="text-xs uppercase tracking-[.2em] text-white/45">{committedQuery ? `Search results · ${committedQuery}` : mode + " titles"}</p>
+              <p className="text-xs uppercase tracking-[.2em] text-white/45">{committedQuery ? `Search results · ${committedQuery}` : mode === "top_rated" ? "Top 10 · highest rated titles" : mode + " titles"}</p>
               <p className="text-xs text-white/40">Page {page} of {totalPages}</p>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-              {items.map((item) => (
+              {(mode === "top_rated" ? items.slice(0, 10) : items).map((item, rank) => (
                 <Link key={item.id} to={"/media/" + kind + "/" + encodeURIComponent(item.id)} className="group block overflow-hidden rounded-lg border border-[#252A2D] bg-[#0D0A14] transition duration-300 hover:-translate-y-1 hover:border-[#D0A839]/50 hover:shadow-[0_16px_50px_rgba(0,0,0,.28)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D0A839]">
                   <div className="relative aspect-[2/3] overflow-hidden bg-[#111518]">
                     {item.poster ? <img src={item.poster} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" /> : <div className="grid h-full place-items-center text-white/25">{isTv ? <Tv/> : <Film/>}</div>}
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-3">
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-3">\n                      {mode === "top_rated" && <span className="mb-1 inline-flex rounded bg-[#D0A839] px-2 py-0.5 text-[10px] font-bold text-[#06050B]">#{rank + 1} TOP RATED</span>}
                       <h2 className="line-clamp-2 text-sm font-semibold text-white">{item.title}</h2>
                     </div>
                   </div>
