@@ -358,7 +358,7 @@ export default function Player() {
                 <p className="text-[9px] font-bold uppercase tracking-[.2em] text-white/40">Video ambience</p>
                 <p className="mt-1 text-xs text-white/65">Live frame-colour glow · compatible providers</p>
               </div>
-              <a href="/pri-ambilight-extension/README.md" target="_blank" rel="noreferrer" className="rounded-full border border-amber-400/35 px-3 py-1.5 text-[10px] font-semibold text-amber-200 hover:bg-amber-400/10">Ambilight extension setup</a>
+              <a href="https://github.com/princebirpa-collab/prianime/blob/main/browser-extension/README.md" target="_blank" rel="noreferrer" className="rounded-full border border-amber-400/35 px-3 py-1.5 text-[10px] font-semibold text-amber-200 hover:bg-amber-400/10">Ambilight extension setup</a>
             </div>
 
             <ServerSelector servers={availableServers} activeKey={selectedServer?.key} onSelect={selectServer} mainKey="elfura" openRequest={serverPanelRequest} />
