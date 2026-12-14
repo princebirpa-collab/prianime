@@ -58,6 +58,7 @@ export default function VideoAmbilight({ targetRef, shellRef }) {
   const videoRef = useRef(null);
   const frameRef = useRef(0);
   const lastSampleRef = useRef(0);
+  const qualityRef = useRef(false);
   const coloursRef = useRef({ top: null, right: null, bottom: null, left: null });
 
   const clearGlow = useCallback(() => {
@@ -82,6 +83,7 @@ export default function VideoAmbilight({ targetRef, shellRef }) {
     clearGlow();
     if (updateUi) {
       setActive(false);
+      qualityRef.current = false;
       setQuality("waiting");
     }
   }, [clearGlow]);
@@ -90,6 +92,7 @@ export default function VideoAmbilight({ targetRef, shellRef }) {
 
   const startCapture = async () => {
     setError("");
+    qualityRef.current = false;
     setQuality("waiting");
     if (!navigator.mediaDevices?.getDisplayMedia) {
       setError("Live Ambilight needs a browser with tab-capture support. Try an updated Chrome or Edge.");
@@ -184,7 +187,10 @@ export default function VideoAmbilight({ targetRef, shellRef }) {
             `drop-shadow(0 0 18px ${rgba(c.top, 0.24)}) drop-shadow(0 0 34px ${rgba(c.bottom, 0.18)})`,
           );
           shell.dataset.priAmbilight = "live";
-          setQuality("live");
+          if (!qualityRef.current) {
+            qualityRef.current = true;
+            setQuality("live");
+          }
           lastSampleRef.current = timestamp;
         } catch {
           setError("This browser or playback source is blocking frame sampling. Live Ambilight cannot read this source.");
