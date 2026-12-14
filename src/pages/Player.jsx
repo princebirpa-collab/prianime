@@ -317,95 +317,126 @@ export default function Player() {
           <div className="flex items-center gap-2"><button type="button" onClick={() => setServerPanelRequest((value) => value + 1)} className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[.04] px-3 py-2 text-xs font-semibold text-white/80 transition hover:border-amber-400/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"><ChevronLeft className="h-4 w-4" /> Back to servers</button><span className="rounded-full border border-white/10 px-3 py-1.5 text-[10px] uppercase tracking-wider text-white/50">{type === "tv" ? `Season ${season} · Episode ${episode}` : "Movie"}</span></div>
         </header>
 
-        <div className="relative isolate py-4 sm:py-6">
-          <div aria-hidden="true" className="pointer-events-none absolute -inset-x-8 inset-y-0 z-0 overflow-hidden opacity-80">
-            {posterPath && <img src={posterPath} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-55 blur-3xl saturate-150" />}
-            <div className="absolute inset-0 bg-gradient-to-b from-[#07110c]/35 via-transparent to-[#050508]/80" />
-          </div>
-          <section className="relative z-10 aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-black shadow-[0_0_70px_rgba(34,182,195,.18)]" aria-label="Video player">
-          {!playing ? (
-            <div className="absolute inset-0 grid place-items-center overflow-hidden bg-zinc-950">
-              {posterPath && <img src={posterPath} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35 blur-[1px]" />}
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/30" />
-              <div className="relative z-10 flex flex-col items-center gap-3 text-center">
-                <button type="button" onClick={() => setPlaying(true)} aria-label="Play video" className="grid h-16 w-16 place-items-center rounded-full border border-red-400/70 bg-red-600 text-white shadow-[0_0_35px_rgba(220,38,38,.4)] transition hover:scale-105 hover:bg-red-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-300/50"><Play className="ml-1 h-7 w-7 fill-current" /></button>
-                <span className="text-xs font-semibold uppercase tracking-[.22em] text-white/75">Click to load player</span>
-                {resumeSeconds > 0 && <span className="text-[11px] text-white/55">Resume available · {Math.floor(resumeSeconds / 60)} min watched</span>}
-              </div>
-            </div>
-          ) : playerUrl ? (
-            <iframe ref={frameRef} key={selectedServer.key + playerUrl} src={playerUrl} title={selectedServer.label} onLoad={() => {
-              if (selectedServer.key === "vidrift") {
-                const target = frameRef.current?.contentWindow;
-                if (!target) return;
-                target.postMessage({ type: "vidrift:get-state" }, "https://embed.vidrift.net");
-                if (type === "tv") {
-                  target.postMessage({
-                    type: "vidrift:nextup-info",
-                    next: { season, episode: episode + 1 },
-                  }, "https://embed.vidrift.net");
-                }
-              }
-            }} className="absolute inset-0 h-full w-full border-0" allowFullScreen allow={selectedServer.allow || "autoplay; encrypted-media; fullscreen; picture-in-picture"} {...(selectedServer.sandbox ? { sandbox: selectedServer.sandbox } : {})} referrerPolicy={selectedServer.referrerPolicy || "no-referrer"} />
-          ) : (
-            <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/60">This server has no valid URL for this episode. Select another server.</div>
-          )}
-        </section>
-        </div>
-
-        <ServerSelector servers={availableServers} activeKey={selectedServer?.key} onSelect={selectServer} mainKey="elfura" openRequest={serverPanelRequest} />
-        {selectedServer && (
-          <section aria-label="Selected server details" className="mt-3 rounded-xl border border-white/10 bg-white/[.025] px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[9px] font-bold uppercase tracking-[.22em] text-white/40">Selected playback source</p>
-                <h2 className="mt-1 truncate text-sm font-semibold text-white/90">{selectedServer.label}</h2>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {(selectedServer.badges || []).map((badge) => <span key={badge} className="rounded-full border border-white/10 bg-black/30 px-2 py-1 text-[9px] uppercase tracking-wider text-white/55">{badge}</span>)}
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0">
+            <div className="relative isolate py-4 sm:py-6">
+              <section className="relative z-10 aspect-video w-full overflow-visible rounded-xl border border-white/10 bg-black" aria-label="Video player">
+                <div className="absolute inset-0 overflow-hidden rounded-xl bg-black">
+                  {!playing ? (
+                    <div className="absolute inset-0 grid place-items-center overflow-hidden bg-zinc-950">
+                      {posterPath && <img src={posterPath} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35 blur-[1px]" />}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/30" />
+                      <div className="relative z-10 flex flex-col items-center gap-3 text-center">
+                        <button type="button" onClick={() => setPlaying(true)} aria-label="Play video" className="grid h-16 w-16 place-items-center rounded-full border border-red-400/70 bg-red-600 text-white shadow-[0_0_35px_rgba(220,38,38,.4)] transition hover:scale-105 hover:bg-red-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-300/50"><Play className="ml-1 h-7 w-7 fill-current" /></button>
+                        <span className="text-xs font-semibold uppercase tracking-[.22em] text-white/75">Click to load player</span>
+                        {resumeSeconds > 0 && <span className="text-[11px] text-white/55">Resume available · {Math.floor(resumeSeconds / 60)} min watched</span>}
+                      </div>
+                    </div>
+                  ) : playerUrl ? (
+                    <iframe ref={frameRef} key={selectedServer.key + playerUrl} src={playerUrl} title={selectedServer.label} onLoad={() => {
+                      if (selectedServer.key === "vidrift") {
+                        const target = frameRef.current?.contentWindow;
+                        if (!target) return;
+                        target.postMessage({ type: "vidrift:get-state" }, "https://embed.vidrift.net");
+                        if (type === "tv") {
+                          target.postMessage({
+                            type: "vidrift:nextup-info",
+                            next: { season, episode: episode + 1 },
+                          }, "https://embed.vidrift.net");
+                        }
+                      }
+                    }} className="absolute inset-0 h-full w-full border-0" allowFullScreen allow={selectedServer.allow || "autoplay; encrypted-media; fullscreen; picture-in-picture"} {...(selectedServer.sandbox ? { sandbox: selectedServer.sandbox } : {})} referrerPolicy={selectedServer.referrerPolicy || "no-referrer"} />
+                  ) : (
+                    <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/60">This server has no valid URL for this episode. Select another server.</div>
+                  )}
                 </div>
+              </section>
+            </div>
+
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-[.2em] text-white/40">Video ambience</p>
+                <p className="mt-1 text-xs text-white/65">Live frame-colour glow · compatible providers</p>
               </div>
-              <span className="rounded-full border border-white/10 px-2.5 py-1 text-[9px] uppercase tracking-wider text-white/45">Provider status: {selectedServer.status || "unknown"}</span>
+              <a href="/pri-ambilight-extension/README.md" target="_blank" rel="noreferrer" className="rounded-full border border-amber-400/35 px-3 py-1.5 text-[10px] font-semibold text-amber-200 hover:bg-amber-400/10">Ambilight extension setup</a>
             </div>
-          </section>
-        )}
 
-        {selectedServer?.key === "thugtv" && (
-          <p className="mt-3 rounded-lg border border-white/10 bg-white/[.025] px-3 py-2 text-xs leading-5 text-white/45">
-            Hindi Dub selection is unavailable until ThugTV documents and verifies the embedded audio parameter for this player.
-          </p>
-        )}
+            <ServerSelector servers={availableServers} activeKey={selectedServer?.key} onSelect={selectServer} mainKey="elfura" openRequest={serverPanelRequest} />
+            {selectedServer && (
+              <section aria-label="Selected server details" className="mt-3 rounded-xl border border-white/10 bg-white/[.025] px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[9px] font-bold uppercase tracking-[.22em] text-white/40">Selected playback source</p>
+                    <h2 className="mt-1 truncate text-sm font-semibold text-white/90">{selectedServer.label}</h2>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {(selectedServer.badges || []).map((badge) => <span key={badge} className="rounded-full border border-white/10 bg-black/30 px-2 py-1 text-[9px] uppercase tracking-wider text-white/55">{badge}</span>)}
+                    </div>
+                  </div>
+                  <span className="rounded-full border border-white/10 px-2.5 py-1 text-[9px] uppercase tracking-wider text-white/45">Provider status: {selectedServer.status || "unknown"}</span>
+                </div>
+              </section>
+            )}
 
-        {providerNotice && selectedServer?.key === "thugtv" && (
-          <p role="status" className="mt-3 rounded-lg border border-amber-400/25 bg-amber-400/[.06] px-3 py-2 text-xs leading-5 text-amber-100/80">{providerNotice}</p>
-        )}
+            {selectedServer?.key === "thugtv" && (
+              <p className="mt-3 rounded-lg border border-white/10 bg-white/[.025] px-3 py-2 text-xs leading-5 text-white/45">
+                Hindi Dub selection is unavailable until ThugTV documents and verifies the embedded audio parameter for this player.
+              </p>
+            )}
 
-        {type === "tv" && (
-          <section className="mt-6 rounded-xl border border-white/10 bg-white/[.025] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <label className="text-xs font-semibold text-white/65">Season
-                <select value={season} onChange={(event) => changeSeason(event.target.value)} className="ml-3 rounded-lg border border-white/15 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-red-400">{Array.from({ length: Math.max(10, season) }, (_, index) => index + 1).map((value) => <option key={value} value={value}>Season {value}</option>)}</select>
-              </label>
-              <div className="flex gap-2">
-                <button type="button" onClick={previousEpisode} className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-2 text-xs hover:border-red-400/60"><ChevronLeft className="h-4 w-4" /> Previous</button>
-                <button type="button" onClick={nextEpisode} className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-2 text-xs hover:border-red-400/60">Next <ChevronRight className="h-4 w-4" /></button>
-              </div>
-            </div>
-            <p className="mb-2 mt-5 text-[10px] font-bold uppercase tracking-[.2em] text-white/40">Episodes</p>
-            <div className="grid grid-cols-5 gap-2 sm:grid-cols-8 md:grid-cols-12">
-              {Array.from({ length: 24 }, (_, index) => index + 1).map((value) => <button key={value} type="button" aria-pressed={episode === value} onClick={() => updateEpisode(season, value)} className={`rounded-lg border py-2.5 text-xs font-semibold transition ${episode === value ? "border-red-500 bg-red-600 text-white" : "border-white/10 bg-white/[.03] text-white/65 hover:border-red-400/60"}`}>E{value}</button>)}
-            </div>
-          </section>
-        )}
+            {providerNotice && selectedServer?.key === "thugtv" && (
+              <p role="status" className="mt-3 rounded-lg border border-amber-400/25 bg-amber-400/[.06] px-3 py-2 text-xs leading-5 text-amber-100/80">{providerNotice}</p>
+            )}
 
-        {selectedServer?.key === "mystream" && (
-          <section className="mt-5 flex flex-wrap items-center gap-4 rounded-xl border border-white/10 bg-white/[.025] p-4">
-            <label className="flex items-center gap-2 text-xs text-white/75"><input type="checkbox" checked={autoNext} onChange={(event) => setAutoNext(event.target.checked)} className="accent-red-500" /> Auto Next</label>
-            <label className="flex items-center gap-2 text-xs text-white/75"><input type="checkbox" checked={autoSkip} onChange={(event) => setAutoSkip(event.target.checked)} className="accent-red-500" /> Skip Intro / Outro</label>
-            <label className="flex items-center gap-2 text-xs text-white/75">Audio
-              <select value={audioLanguage} onChange={(event) => setAudioLanguage(event.target.value)} className="rounded-lg border border-white/15 bg-zinc-950 px-2 py-1.5 text-xs text-white">{Object.keys(AUDIO_CODES).map((language) => <option key={language} value={language}>{language[0].toUpperCase() + language.slice(1)}</option>)}</select>
-            </label>
-          </section>
-        )}
+            {selectedServer?.key === "mystream" && (
+              <section className="mt-5 flex flex-wrap items-center gap-4 rounded-xl border border-white/10 bg-white/[.025] p-4">
+                <label className="flex items-center gap-2 text-xs text-white/75"><input type="checkbox" checked={autoNext} onChange={(event) => setAutoNext(event.target.checked)} className="accent-red-500" /> Auto Next</label>
+                <label className="flex items-center gap-2 text-xs text-white/75"><input type="checkbox" checked={autoSkip} onChange={(event) => setAutoSkip(event.target.checked)} className="accent-red-500" /> Skip Intro / Outro</label>
+                <label className="flex items-center gap-2 text-xs text-white/75">Audio
+                  <select value={audioLanguage} onChange={(event) => setAudioLanguage(event.target.value)} className="rounded-lg border border-white/15 bg-zinc-950 px-2 py-1.5 text-xs text-white">{Object.keys(AUDIO_CODES).map((language) => <option key={language} value={language}>{language[0].toUpperCase() + language.slice(1)}</option>)}</select>
+                </label>
+              </section>
+            )}
+          </div>
+
+          {type === "tv" && (
+            <aside className="xl:sticky xl:top-5">
+              <section aria-label="Episode listing" className="overflow-hidden rounded-xl border border-white/10 bg-[#0b0b0e]">
+                <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+                  <div>
+                    <p className="text-[9px] font-bold uppercase tracking-[.2em] text-white/40">Now watching</p>
+                    <h2 className="mt-1 text-sm font-semibold text-white">Episodes</h2>
+                  </div>
+                  <span className="rounded-md border border-red-500/40 bg-red-500/10 px-2 py-1 text-[10px] font-bold text-red-200">S{season} · E{episode}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+                  <label className="text-[11px] font-semibold text-white/65">Season
+                    <select value={season} onChange={(event) => changeSeason(event.target.value)} className="ml-2 rounded-md border border-white/15 bg-zinc-950 px-2 py-1.5 text-xs text-white outline-none focus:border-red-400">{Array.from({ length: Math.max(10, season) }, (_, index) => index + 1).map((value) => <option key={value} value={value}>Season {value}</option>)}</select>
+                  </label>
+                  <span className="text-[9px] uppercase tracking-wider text-white/35">24 listed</span>
+                </div>
+                <div className="max-h-[min(68vh,680px)] space-y-1 overflow-y-auto p-2 [scrollbar-width:thin] [scrollbar-color:#454545_transparent]">
+                  {Array.from({ length: 24 }, (_, index) => index + 1).map((value) => {
+                    const active = episode === value;
+                    return (
+                      <button key={value} type="button" aria-pressed={active} onClick={() => updateEpisode(season, value)} className={`group flex w-full items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${active ? "border-red-500/60 bg-red-950/45" : "border-transparent bg-white/[.02] hover:border-white/10 hover:bg-white/[.055]"}`}>
+                        <span className={`grid h-9 w-10 shrink-0 place-items-center rounded-md font-mono text-xs font-bold ${active ? "bg-red-600 text-white" : "bg-white/[.07] text-white/60 group-hover:text-white"}`}>{String(value).padStart(2, "0")}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className={`block truncate text-xs font-semibold ${active ? "text-white" : "text-white/75"}`}>Episode {value}</span>
+                          <span className="mt-1 block text-[9px] uppercase tracking-wider text-white/35">Season {season} · Episode {value}</span>
+                        </span>
+                        {active && <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider text-red-200">Playing</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center justify-between border-t border-white/10 px-3 py-3">
+                  <button type="button" onClick={previousEpisode} disabled={season === 1 && episode === 1} className="inline-flex items-center gap-1 rounded-md border border-white/10 px-3 py-2 text-[10px] font-semibold text-white/65 hover:border-red-400/50 disabled:opacity-30"><ChevronLeft className="h-3.5 w-3.5" /> Previous</button>
+                  <button type="button" onClick={nextEpisode} className="inline-flex items-center gap-1 rounded-md border border-white/10 px-3 py-2 text-[10px] font-semibold text-white/65 hover:border-red-400/50">Next <ChevronRight className="h-3.5 w-3.5" /></button>
+                </div>
+              </section>
+            </aside>
+          )}
+        </div>
       </div>
     </main>
   );
