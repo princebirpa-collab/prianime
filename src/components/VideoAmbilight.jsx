@@ -1,24 +1,74 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-const SAMPLE_WIDTH = 32;
-const SAMPLE_HEIGHT = 18;
-const SAMPLE_INTERVAL_MS = 120;
+const SAMPLE_WIDTH = 64;
+const SAMPLE_HEIGHT = 36;
+const SAMPLE_INTERVAL_MS = 90;
+const SMOOTHING = 0.28;
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+function averageRegion(pixels, width, height, region) {
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+  let weightTotal = 0;
+
+  for (let y = region.y0; y < region.y1; y += 1) {
+    for (let x = region.x0; x < region.x1; x += 1) {
+      const index = (y * width + x) * 4;
+      const alpha = pixels[index + 3] / 255;
+      const r = pixels[index];
+      const g = pixels[index + 1];
+      const b = pixels[index + 2];
+      const brightness = (r + g + b) / 3;
+      if (alpha < 0.35 || brightness < 7) continue;
+
+      // Slightly favour visible mid/highlight colours over near-black letterboxing.
+      const weight = alpha * (0.35 + Math.min(1, brightness / 150) * 0.65);
+      red += r * weight;
+      green += g * weight;
+      blue += b * weight;
+      weightTotal += weight;
+    }
+  }
+
+  if (!weightTotal) return null;
+  return [
+    Math.round(red / weightTotal),
+    Math.round(green / weightTotal),
+    Math.round(blue / weightTotal),
+  ];
+}
+
+function blend(previous, next) {
+  if (!previous) return next;
+  return next.map((value, index) => Math.round(previous[index] + (value - previous[index]) * SMOOTHING));
+}
+
+function rgba(rgb, alpha) {
+  if (!rgb) return `rgba(208,168,57,${alpha})`;
+  return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`;
+}
 
 export default function VideoAmbilight({ targetRef, shellRef }) {
   const [active, setActive] = useState(false);
   const [error, setError] = useState("");
+  const [quality, setQuality] = useState("waiting");
   const streamRef = useRef(null);
   const videoRef = useRef(null);
-  const canvasRef = useRef(null);
   const frameRef = useRef(0);
   const lastSampleRef = useRef(0);
+  const coloursRef = useRef({ top: null, right: null, bottom: null, left: null });
 
-  const clearGlow = () => {
-    shellRef.current?.style.removeProperty("filter");
-    shellRef.current?.removeAttribute("data-pri-ambilight");
-  };
+  const clearGlow = useCallback(() => {
+    const shell = shellRef.current;
+    if (!shell) return;
+    shell.style.removeProperty("filter");
+    shell.style.removeProperty("box-shadow");
+    shell.removeAttribute("data-pri-ambilight");
+  }, [shellRef]);
 
-  const stopCapture = (updateUi = true) => {
+  const stopCapture = useCallback((updateUi = true) => {
     if (frameRef.current) cancelAnimationFrame(frameRef.current);
     frameRef.current = 0;
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -28,39 +78,34 @@ export default function VideoAmbilight({ targetRef, shellRef }) {
       videoRef.current.srcObject = null;
     }
     videoRef.current = null;
-    canvasRef.current = null;
+    coloursRef.current = { top: null, right: null, bottom: null, left: null };
     clearGlow();
-    if (updateUi) setActive(false);
-  };
-
-  useEffect(() => () => {
-    if (frameRef.current) cancelAnimationFrame(frameRef.current);
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-    if (videoRef.current) {
-      videoRef.current.pause();
-      videoRef.current.srcObject = null;
+    if (updateUi) {
+      setActive(false);
+      setQuality("waiting");
     }
-    shellRef.current?.style.removeProperty("filter");
-    shellRef.current?.removeAttribute("data-pri-ambilight");
-  }, [shellRef]);
+  }, [clearGlow]);
+
+  useEffect(() => () => stopCapture(false), [stopCapture]);
 
   const startCapture = async () => {
     setError("");
+    setQuality("waiting");
     if (!navigator.mediaDevices?.getDisplayMedia) {
-      setError("This browser does not support tab capture. Try an updated Chrome or Edge browser.");
+      setError("Live Ambilight needs a browser with tab-capture support. Try an updated Chrome or Edge.");
       return;
     }
 
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: { ideal: 12, max: 15 } },
+        video: { frameRate: { ideal: 15, max: 20 } },
         audio: false,
       });
       const track = stream.getVideoTracks()[0];
       const displaySurface = track?.getSettings?.().displaySurface;
       if (displaySurface && displaySurface !== "browser") {
         stream.getTracks().forEach((item) => item.stop());
-        setError("Choose the PRI-ANI browser tab in the share picker, not the full screen or another window.");
+        setError("Choose the PRI-ANI browser tab in the share picker. Window or full-screen capture is not used.");
         return;
       }
 
@@ -74,14 +119,20 @@ export default function VideoAmbilight({ targetRef, shellRef }) {
       canvas.width = SAMPLE_WIDTH;
       canvas.height = SAMPLE_HEIGHT;
       const context = canvas.getContext("2d", { willReadFrequently: true });
-      if (!context) throw new Error("Could not start the colour sampler.");
+      if (!context) throw new Error("The browser could not initialise the colour sampler.");
 
       streamRef.current = stream;
       videoRef.current = video;
-      canvasRef.current = canvas;
       track.addEventListener("ended", () => stopCapture(), { once: true });
       lastSampleRef.current = 0;
       setActive(true);
+
+      const regions = {
+        top: { x0: 5, x1: 59, y0: 0, y1: 5 },
+        right: { x0: 54, x1: 64, y0: 4, y1: 32 },
+        bottom: { x0: 5, x1: 59, y0: 31, y1: 36 },
+        left: { x0: 0, x1: 10, y0: 4, y1: 32 },
+      };
 
       const sample = (timestamp) => {
         frameRef.current = requestAnimationFrame(sample);
@@ -91,16 +142,17 @@ export default function VideoAmbilight({ targetRef, shellRef }) {
         if (!target || !shell || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
 
         const rect = target.getBoundingClientRect();
-        const left = Math.max(0, rect.left);
-        const top = Math.max(0, rect.top);
-        const right = Math.min(window.innerWidth, rect.right);
-        const bottom = Math.min(window.innerHeight, rect.bottom);
+        const left = clamp(rect.left, 0, window.innerWidth);
+        const top = clamp(rect.top, 0, window.innerHeight);
+        const right = clamp(rect.right, 0, window.innerWidth);
+        const bottom = clamp(rect.bottom, 0, window.innerHeight);
         const width = right - left;
         const height = bottom - top;
         if (width < 2 || height < 2) return;
 
         const scaleX = video.videoWidth / window.innerWidth;
         const scaleY = video.videoHeight / window.innerHeight;
+
         try {
           context.drawImage(
             video,
@@ -114,28 +166,28 @@ export default function VideoAmbilight({ targetRef, shellRef }) {
             SAMPLE_HEIGHT,
           );
           const pixels = context.getImageData(0, 0, SAMPLE_WIDTH, SAMPLE_HEIGHT).data;
-          let red = 0, green = 0, blue = 0, count = 0;
-          for (let index = 0; index < pixels.length; index += 4) {
-            const brightness = (pixels[index] + pixels[index + 1] + pixels[index + 2]) / 3;
-            if (pixels[index + 3] < 100 || brightness < 9) continue;
-            red += pixels[index];
-            green += pixels[index + 1];
-            blue += pixels[index + 2];
-            count += 1;
+          const next = {};
+          for (const [side, region] of Object.entries(regions)) {
+            const measured = averageRegion(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, region);
+            if (measured) next[side] = blend(coloursRef.current[side], measured);
           }
-          if (!count) return;
 
-          const r = Math.round(red / count);
-          const g = Math.round(green / count);
-          const b = Math.round(blue / count);
+          if (!Object.keys(next).length) return;
+          coloursRef.current = { ...coloursRef.current, ...next };
+          const c = coloursRef.current;
+          shell.style.setProperty(
+            "box-shadow",
+            `0 -13px 42px -15px ${rgba(c.top, 0.9)}, 15px 0 44px -16px ${rgba(c.right, 0.86)}, 0 15px 44px -16px ${rgba(c.bottom, 0.88)}, -15px 0 44px -16px ${rgba(c.left, 0.86)}, 0 0 82px -26px ${rgba(c.top, 0.34)}`,
+          );
           shell.style.setProperty(
             "filter",
-            `drop-shadow(0 0 16px rgba(${r},${g},${b},.52)) drop-shadow(0 0 42px rgba(${r},${g},${b},.34)) drop-shadow(0 0 76px rgba(${r},${g},${b},.2))`,
+            `drop-shadow(0 0 18px ${rgba(c.top, 0.24)}) drop-shadow(0 0 34px ${rgba(c.bottom, 0.18)})`,
           );
           shell.dataset.priAmbilight = "live";
+          setQuality("live");
           lastSampleRef.current = timestamp;
         } catch {
-          setError("The browser is blocking video-frame sampling for this playback. Live glow is unavailable on this source.");
+          setError("This browser or playback source is blocking frame sampling. Live Ambilight cannot read this source.");
           stopCapture();
         }
       };
@@ -143,9 +195,9 @@ export default function VideoAmbilight({ targetRef, shellRef }) {
       frameRef.current = requestAnimationFrame(sample);
     } catch (captureError) {
       if (captureError?.name === "NotAllowedError") {
-        setError("Tab sharing was cancelled. Allow sharing and choose the PRI-ANI tab to enable live glow.");
+        setError("Tab sharing was cancelled. Allow sharing and select the PRI-ANI tab to start Ambilight.");
       } else {
-        setError(captureError?.message || "Could not start live Ambilight in this browser.");
+        setError(captureError?.message || "Could not start Live Ambilight in this browser.");
       }
       stopCapture();
     }
@@ -155,18 +207,22 @@ export default function VideoAmbilight({ targetRef, shellRef }) {
     <section className="mb-3 border-b border-white/10 pb-3" aria-label="Live video ambience">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[9px] font-bold uppercase tracking-[.2em] text-white/40">Live Ambilight</p>
-          <p className="mt-1 text-xs text-white/65">Real-time colour glow · no extension required</p>
-          <p className="mt-1 text-[10px] leading-4 text-white/35">Click enable, then choose this PRI-ANI tab in your browser's share picker.</p>
+          <div className="flex items-center gap-2">
+            <span className={`h-1.5 w-1.5 rounded-full ${active ? "animate-pulse bg-emerald-400" : "bg-amber-400/70"}`} />
+            <p className="text-[9px] font-bold uppercase tracking-[.2em] text-white/55">PRI Ambient Light</p>
+            {active && <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider text-emerald-300">Live</span>}
+          </div>
+          <p className="mt-1 text-xs text-white/70">Four-zone colour matching · smooth cinematic glow</p>
+          <p className="mt-1 text-[10px] leading-4 text-white/40">Share this browser tab once. Colours are sampled locally and are not uploaded.</p>
         </div>
         {active ? (
-          <button type="button" onClick={() => stopCapture()} className="rounded-full border border-red-400/40 px-3 py-2 text-[10px] font-semibold text-red-200 hover:bg-red-400/10">Stop Ambilight</button>
+          <button type="button" onClick={() => stopCapture()} className="rounded-full border border-red-400/40 px-3 py-2 text-[10px] font-semibold text-red-200 transition hover:bg-red-400/10">Turn off</button>
         ) : (
-          <button type="button" onClick={startCapture} className="rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-[10px] font-semibold text-amber-100 hover:bg-amber-400/20">Enable Live Ambilight</button>
+          <button type="button" onClick={startCapture} className="rounded-full border border-amber-400/45 bg-amber-400/10 px-3 py-2 text-[10px] font-semibold text-amber-100 transition hover:bg-amber-400/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">Enable Ambilight</button>
         )}
       </div>
-      {active && <p role="status" className="mt-2 text-[10px] text-emerald-300/80">Live tab capture is active. Glow updates from the visible player frame.</p>}
-      {error && <p role="status" className="mt-2 text-[10px] leading-4 text-amber-200/80">{error}</p>}
+      {active && <p role="status" className="mt-2 text-[10px] text-emerald-300/80">{quality === "live" ? "Matching the top, sides and bottom of the live video." : "Capture connected · waiting for the first video frame."}</p>}
+      {error && <p role="status" className="mt-2 text-[10px] leading-4 text-amber-200/85">{error}</p>}
     </section>
   );
 }
