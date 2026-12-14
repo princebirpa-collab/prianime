@@ -1,29 +1,31 @@
-# PRI-ANI Live Ambilight (Chrome extension)
+# PRI-ANI Live Ambilight (Chrome / Edge)
 
-This is a small, user-installed companion for the PRI-ANI player. It uses the video-frame sampling approach popularized by [WesselKroos/youtube-ambilight](https://github.com/WesselKroos/youtube-ambilight), adapted for PRI-ANI's supported embedded-player origins. This implementation is original and does not bundle the upstream extension.
+This optional extension samples the **visible player rectangle from a local browser tab capture** and applies a changing colour glow around the player. This avoids reading a third-party iframe's video element directly, which commonly fails because of cross-origin canvas restrictions.
 
-## Install (Chrome / Edge)
+## Install
 
-1. Open `chrome://extensions` (or `edge://extensions`).
-2. Turn on **Developer mode**.
-3. Choose **Load unpacked**.
-4. Select this `browser-extension` folder from the PRI-ANI repository.
-5. Reload the PRI-ANI player tab and start a video.
+1. Download or clone the PRI-ANI repository.
+2. Open `chrome://extensions` (or `edge://extensions`).
+3. Enable **Developer mode**.
+4. Click **Load unpacked** and choose the `browser-extension` folder.
+5. Open or reload a PRI-ANI player page.
+6. Click the PRI-ANI Ambilight extension icon and choose **Enable live Ambilight**.
+7. Start playback. Keep the tab open and visible while sampling.
 
-## What it does
+## How it works
 
-- Samples a small downscaled canvas from a playing HTML5 video in a supported provider frame.
-- Sends only averaged RGB colour values to the parent frame; it does not send video, audio, URLs, or watch history.
-- Applies a soft live-colour shadow around the matching player iframe.
-- Checks the frame origin against the provider allowlist before applying the effect.
+- A user click starts Chrome's tab-capture stream for the active PRI-ANI tab.
+- An offscreen extension document crops the visible player area and samples its colours locally.
+- Only averaged RGB values are sent to the PRI-ANI page to draw the glow.
+- The extension does not upload, store, or transmit the captured video/audio. Audio capture is disabled.
 
-## Important limits
+## Limits
 
-- The extension only runs on the PRI-ANI site and the provider origins listed in `manifest.json`.
-- A provider must expose an HTML5 `<video>` element to the page. Canvas sampling can still be blocked by cross-origin media/CORS rules; when sampling fails, no fake poster glow is shown.
-- DRM-protected, canvas-rendered, nested third-party, or otherwise inaccessible players may not expose sampleable frames. Support is provider-specific.
-- The website's normal playback continues to work without this extension. The extension is optional and does not change server selection or playback URLs.
+- This is a tab-capture effect, not a provider iframe decoder. Protected/DRM video, browser capture restrictions, hidden/background tabs, or a browser policy may result in a black or unavailable capture.
+- The player must be visible in the active PRI-ANI tab. The extension cannot sample a separate popup window or another tab.
+- It requires a Chromium browser that supports Manifest V3 offscreen documents and tab capture.
+- Playback itself does not depend on the extension. Disable or remove the extension at any time.
 
 ## Privacy
 
-Sampling happens locally in the browser. The extension does not make network requests and does not store sampled frames or colours.
+Capture is started only after the user clicks the extension button. Sampling and colour averaging happen locally in the browser. No network request is made by the extension and no video frames are saved.

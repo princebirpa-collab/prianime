@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRI-ANI Ambilight</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{width:280px;margin:0;padding:18px;background:#08070b;color:#f8f4ed;font:13px system-ui,sans-serif}
+h1{margin:0 0 6px;font:600 17px Georgia,serif;color:#e5bd58}.sub{margin:0 0 16px;color:#aaa3a0;line-height:1.5}
+button{width:100%;padding:11px 12px;border:1px solid #b38b34;border-radius:8px;background:#d0a839;color:#100d08;font-weight:700;cursor:pointer}
+button.stop{margin-top:8px;background:#17151a;color:#eee;border-color:#39343c}
+#status{min-height:34px;margin-top:12px;color:#bdb6ae;font-size:11px;line-height:1.5}
+.note{margin-top:10px;color:#817b78;font-size:10px;line-height:1.45}
+</style>
+</head>
+<body>
+<h1>PRI-ANI Ambilight</h1>
+<p class="sub">Live colour glow sampled from the visible player area.</p>
+<button id="start">Enable live Ambilight</button>
+<button id="stop" class="stop">Stop Ambilight</button>
+<div id="status" role="status">Open a PRI-ANI player tab, then enable the effect.</div>
+<p class="note">Capture stays in this browser tab. Protected/DRM video may appear black and cannot be sampled.</p>
+<script src="popup.js"></script>
+</body>
+</html>

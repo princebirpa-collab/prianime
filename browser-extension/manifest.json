@@ -1,48 +1,31 @@
 {
   "manifest_version": 3,
   "name": "PRI-ANI Live Ambilight",
-  "version": "1.0.0",
-  "description": "Adds live video-frame colour glow around compatible PRI-ANI embedded players.",
-  "minimum_chrome_version": "111",
-  "host_permissions": [
-    "https://pri-ani-anime.vercel.app/*",
-    "https://*.theogpiratebot.to/*",
-    "https://player.videasy.ws/*",
-    "https://0vidads.top/*",
-    "https://tgvidx.lovable.app/*",
-    "https://zxcstream.cc/*",
-    "https://vidfast.vc/*",
-    "https://nxsha.space/*",
-    "https://ravok.buzz/*",
-    "https://player.abyssplayer.com/*",
-    "https://cybervynx.com/*",
-    "https://embed.thugtv.cc/*",
-    "https://embed.vidrift.net/*"
+  "version": "2.0.0",
+  "description": "Live tab-capture Ambilight for the PRI-ANI player, including compatible embedded video players.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "activeTab",
+    "tabCapture",
+    "offscreen"
   ],
+  "host_permissions": [
+    "https://pri-ani-anime.vercel.app/*"
+  ],
+  "action": {
+    "default_title": "PRI-ANI Live Ambilight",
+    "default_popup": "popup.html"
+  },
   "content_scripts": [
     {
       "matches": [
-        "https://pri-ani-anime.vercel.app/*",
-        "https://*.theogpiratebot.to/*",
-        "https://player.videasy.ws/*",
-        "https://0vidads.top/*",
-        "https://tgvidx.lovable.app/*",
-        "https://zxcstream.cc/*",
-        "https://vidfast.vc/*",
-        "https://nxsha.space/*",
-        "https://ravok.buzz/*",
-        "https://player.abyssplayer.com/*",
-        "https://cybervynx.com/*",
-        "https://embed.thugtv.cc/*",
-        "https://embed.vidrift.net/*"
+        "https://pri-ani-anime.vercel.app/*"
       ],
       "js": [
         "content.js"
       ],
       "run_at": "document_idle",
-      "all_frames": true,
-      "match_about_blank": true,
-      "match_origin_as_fallback": true
+      "all_frames": false
     }
   ]
 }
