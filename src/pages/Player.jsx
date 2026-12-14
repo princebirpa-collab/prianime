@@ -317,7 +317,12 @@ export default function Player() {
           <div className="flex items-center gap-2"><button type="button" onClick={() => setServerPanelRequest((value) => value + 1)} className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[.04] px-3 py-2 text-xs font-semibold text-white/80 transition hover:border-amber-400/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"><ChevronLeft className="h-4 w-4" /> Back to servers</button><span className="rounded-full border border-white/10 px-3 py-1.5 text-[10px] uppercase tracking-wider text-white/50">{type === "tv" ? `Season ${season} · Episode ${episode}` : "Movie"}</span></div>
         </header>
 
-        <section className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-black" aria-label="Video player">
+        <div className="relative isolate py-4 sm:py-6">
+          <div aria-hidden="true" className="pointer-events-none absolute -inset-x-8 inset-y-0 z-0 overflow-hidden opacity-80">
+            {posterPath && <img src={posterPath} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-55 blur-3xl saturate-150" />}
+            <div className="absolute inset-0 bg-gradient-to-b from-[#07110c]/35 via-transparent to-[#050508]/80" />
+          </div>
+          <section className="relative z-10 aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-black shadow-[0_0_70px_rgba(34,182,195,.18)]" aria-label="Video player">
           {!playing ? (
             <div className="absolute inset-0 grid place-items-center overflow-hidden bg-zinc-950">
               {posterPath && <img src={posterPath} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35 blur-[1px]" />}
@@ -346,8 +351,23 @@ export default function Player() {
             <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/60">This server has no valid URL for this episode. Select another server.</div>
           )}
         </section>
+        </div>
 
         <ServerSelector servers={availableServers} activeKey={selectedServer?.key} onSelect={selectServer} mainKey="elfura" openRequest={serverPanelRequest} />
+        {selectedServer && (
+          <section aria-label="Selected server details" className="mt-3 rounded-xl border border-white/10 bg-white/[.025] px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[9px] font-bold uppercase tracking-[.22em] text-white/40">Selected playback source</p>
+                <h2 className="mt-1 truncate text-sm font-semibold text-white/90">{selectedServer.label}</h2>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {(selectedServer.badges || []).map((badge) => <span key={badge} className="rounded-full border border-white/10 bg-black/30 px-2 py-1 text-[9px] uppercase tracking-wider text-white/55">{badge}</span>)}
+                </div>
+              </div>
+              <span className="rounded-full border border-white/10 px-2.5 py-1 text-[9px] uppercase tracking-wider text-white/45">Provider status: {selectedServer.status || "unknown"}</span>
+            </div>
+          </section>
+        )}
 
         {selectedServer?.key === "thugtv" && (
           <p className="mt-3 rounded-lg border border-white/10 bg-white/[.025] px-3 py-2 text-xs leading-5 text-white/45">
