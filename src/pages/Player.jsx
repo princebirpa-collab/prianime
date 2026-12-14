@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import useAnimeSource from "@/components/video/useAnimeSource";
 import { Play, ChevronLeft, ChevronRight } from "lucide-react";
 import ServerSelector from "@/components/ServerSelector";
+import VideoAmbilight from "@/components/VideoAmbilight";
 import { getEpisodeRecord } from "@/player/episodeData";
 import { getAvailableServers } from "@/player/servers";
 import { getContinueWatching, getResumeTarget, upsertContinueWatching } from "@/player/watchHistory";
@@ -64,6 +65,8 @@ export default function Player() {
   });
   const [providerNotice, setProviderNotice] = useState("");
   const frameRef = useRef(null);
+  const playerFrameRef = useRef(null);
+  const playerFrameShellRef = useRef(null);
   const positionRef = useRef(0);
   const durationRef = useRef(0);
   const lastProgressSave = useRef(0);
@@ -319,8 +322,8 @@ export default function Player() {
 
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0">
-            <div className="relative isolate py-4 sm:py-6">
-              <section className="relative z-10 aspect-video w-full overflow-visible rounded-xl border border-white/10 bg-black" aria-label="Video player">
+            <div ref={playerFrameShellRef} className="relative isolate py-4 sm:py-6 transition-[filter] duration-150">
+              <section ref={playerFrameRef} className="relative z-10 aspect-video w-full overflow-visible rounded-xl border border-white/10 bg-black" aria-label="Video player">
                 <div className="absolute inset-0 overflow-hidden rounded-xl bg-black">
                   {!playing ? (
                     <div className="absolute inset-0 grid place-items-center overflow-hidden bg-zinc-950">
@@ -353,13 +356,7 @@ export default function Player() {
               </section>
             </div>
 
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-[.2em] text-white/40">Video ambience</p>
-                <p className="mt-1 text-xs text-white/65">Live frame-colour glow · compatible providers</p>
-              </div>
-              <a href="https://github.com/princebirpa-collab/prianime/blob/main/browser-extension/README.md" target="_blank" rel="noreferrer" className="rounded-full border border-amber-400/35 px-3 py-1.5 text-[10px] font-semibold text-amber-200 hover:bg-amber-400/10">Ambilight extension setup</a>
-            </div>
+            <VideoAmbilight targetRef={playerFrameRef} shellRef={playerFrameShellRef} />
 
             <ServerSelector servers={availableServers} activeKey={selectedServer?.key} onSelect={selectServer} mainKey="elfura" openRequest={serverPanelRequest} />
             {selectedServer && (
