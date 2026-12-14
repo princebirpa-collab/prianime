@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CalendarDays, Clock3, Play, Star, Tv, Film } from "lucide-react";
-import { buildVidriftUrl } from "@/player/servers";
+import { buildMediaProviderUrls } from "@/player/mediaProviders";
+import MediaIframePlayer from "@/components/media/MediaIframePlayer";
 
 function dateLabel(value) {
   if (!value) return "Release date unavailable";
@@ -41,8 +42,8 @@ export default function MediaDetail() {
   const selectedSeason = seasons.find((s) => Number(s.season) === Number(season));
   const episodeCount = selectedSeason?.episodes || (isTv ? Math.max(1, Math.min(item?.episodes || 1, 80)) : 1);
   const playerId = String(item?.playbackId || (/^[0-9]+$/.test(String(id)) ? id : ""));
-  const canOpenPlayer = /^[0-9]+$/.test(playerId);
-  const embeddedPlayerUrl = canOpenPlayer ? buildVidriftUrl({ type: kind, tmdbId: playerId, season, episode, title: item?.title || "" }) : "";
+  const providerUrls = buildMediaProviderUrls({ type: kind, tmdbId: playerId, season, episode });
+  const canOpenPlayer = Boolean(providerUrls);
   const play = () => setPlayerOpen(true);
 
   useEffect(() => {
@@ -80,12 +81,19 @@ export default function MediaDetail() {
         </div>
       </div>
     </section>
-    {playerOpen && embeddedPlayerUrl && <section ref={playerSectionRef} className="mx-auto max-w-[1400px] scroll-mt-6 px-4 pt-10 sm:px-8 lg:px-12">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] uppercase tracking-[.25em] text-[#D0A839]">Now playing</p><h2 className="mt-1 text-xl font-semibold">{item.title}{isTv ? ` · S${season} E${episode}` : ""}</h2></div><button type="button" onClick={() => setPlayerOpen(false)} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-white/65 hover:border-white/30">Close player</button></div>
-      <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-black shadow-2xl"><iframe key={embeddedPlayerUrl} src={embeddedPlayerUrl} title={`${item.title} ${isTv ? `Season ${season} Episode ${episode}` : "Movie"} player`} className="absolute inset-0 h-full w-full border-0" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="origin" loading="lazy" /></div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-[10px] leading-5 text-white/40">Third-party Vidrift embed. Playback availability and content permissions depend on the provider and rights holder.</p><button type="button" onClick={() => navigate("/player?type=" + kind + "&id=" + encodeURIComponent(playerId) + "&season=" + season + "&episode=" + episode + "&server=vidrift&title=" + encodeURIComponent(item.title || "") + "&poster=" + encodeURIComponent(item.poster || ""))} className="rounded-lg border border-[#D0A839]/45 px-4 py-2 text-xs font-semibold text-[#FFE0C2] hover:bg-[#D0A839]/10">Open full player &amp; all servers</button></div>
+    {playerOpen && providerUrls && <section ref={playerSectionRef} className="mx-auto max-w-[1400px] scroll-mt-6 px-4 pt-10 sm:px-8 lg:px-12">
+      <MediaIframePlayer
+        key={[kind, playerId, season, episode].join(":")}
+        type={kind}
+        tmdbId={playerId}
+        season={season}
+        episode={episode}
+        title={item.title}
+        onClose={() => setPlayerOpen(false)}
+        onOpenFullPlayer={() => navigate("/player?type=" + kind + "&id=" + encodeURIComponent(playerId) + "&season=" + season + "&episode=" + episode + "&server=vidrift&title=" + encodeURIComponent(item.title || "") + "&poster=" + encodeURIComponent(item.poster || ""))}
+      />
     </section>}
-    {isTv && <section className="mx-auto max-w-[1400px] px-4 pt-10 sm:px-8 lg:px-12">
+    {isTv && <section    {isTv && <section className="mx-auto max-w-[1400px] px-4 pt-10 sm:px-8 lg:px-12">
       <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-[10px] uppercase tracking-[.25em] text-[#D0A839]">Episode guide</p><h2 className="mt-2 text-2xl font-semibold">Seasons & episodes</h2></div>
       {seasons.length > 0 && <select value={season} onChange={(e) => { setSeason(Number(e.target.value)); setEpisode(1); }} className="rounded-lg border border-white/15 bg-[#0D0A14] px-4 py-3 text-sm text-white">{seasons.map((s) => <option key={s.season} value={s.season}>Season {s.season} · {s.episodes} eps</option>)}</select>}</div>
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
