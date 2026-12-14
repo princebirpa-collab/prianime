@@ -93,7 +93,7 @@ export default function MediaDetail() {
         onOpenFullPlayer={() => navigate("/player?type=" + kind + "&id=" + encodeURIComponent(playerId) + "&season=" + season + "&episode=" + episode + "&server=vidrift&title=" + encodeURIComponent(item.title || "") + "&poster=" + encodeURIComponent(item.poster || ""))}
       />
     </section>}
-    {isTv && <section    {isTv && <section className="mx-auto max-w-[1400px] px-4 pt-10 sm:px-8 lg:px-12">
+    {isTv && <section className="mx-auto max-w-[1400px] px-4 pt-10 sm:px-8 lg:px-12">
       <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-[10px] uppercase tracking-[.25em] text-[#D0A839]">Episode guide</p><h2 className="mt-2 text-2xl font-semibold">Seasons & episodes</h2></div>
       {seasons.length > 0 && <select value={season} onChange={(e) => { setSeason(Number(e.target.value)); setEpisode(1); }} className="rounded-lg border border-white/15 bg-[#0D0A14] px-4 py-3 text-sm text-white">{seasons.map((s) => <option key={s.season} value={s.season}>Season {s.season} · {s.episodes} eps</option>)}</select>}</div>
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
