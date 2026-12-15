@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ExternalLink, Play, Server, Lightbulb } from "lucide-react";
+import { ArrowLeft, ExternalLink, Server, Lightbulb } from "lucide-react";
 
 const PROVIDER_SERVERS = ["HD-1", "Vidstream-2", "Vidstream-1", "VidPlay"];
 
