@@ -1,3 +1,4 @@
+import "@/player/ambilight.css";
 import { useEffect, useRef, useState } from "react";
 import { getAmbilightCanvasSize, normalizeAmbilightColors } from "@/player/ambilight";
 
