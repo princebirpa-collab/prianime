@@ -33,7 +33,7 @@ function edgeStyle(side, colors) {
   };
 }
 
-export default function VideoAmbilight({ shellRef, frameRef, posterPath }) {
+export default function VideoAmbilight({ shellRef, frameRef }) {
   const canvasRef = useRef(null);
   const [hasFrame, setHasFrame] = useState(false);
   const [providerColors, setProviderColors] = useState(null);
@@ -101,23 +101,6 @@ export default function VideoAmbilight({ shellRef, frameRef, posterPath }) {
       aria-hidden="true"
       data-pri-ambilight="live-video"
     >
-      {posterPath && !hasFrame && !providerColors && (
-        <div className="absolute -inset-[12%] overflow-hidden" data-pri-ambilight="poster-fallback">
-          <img
-            src={posterPath}
-            alt=""
-            aria-hidden="true"
-            className="h-full w-full scale-110 object-cover"
-            style={{
-              filter: "blur(48px) saturate(1.9) brightness(1.25)",
-              opacity: 0.82,
-            }}
-          />
-          <div className="absolute inset-0" style={{
-            background: "radial-gradient(ellipse at center, transparent 12%, rgba(0,0,0,.28) 72%, rgba(0,0,0,.72) 100%)"
-          }} />
-        </div>
-      )}
       <canvas
         ref={canvasRef}
         className="absolute -inset-[7%] h-[114%] w-[114%] rounded-xl"
