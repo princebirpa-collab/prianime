@@ -313,7 +313,7 @@ export default function Player() {
   }
 
   return (
-    <main className="min-h-screen bg-[#050508] px-3 py-5 text-white sm:px-6 sm:py-8">
+    <main className="min-h-screen bg-black px-3 py-5 text-white sm:px-6 sm:py-8">
       <div className="mx-auto w-full max-w-7xl">
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div><p className="text-[10px] font-semibold uppercase tracking-[.28em] text-amber-400">PRI-ANI-ANIME</p><h1 className="mt-1 text-xl font-semibold tracking-wide">{title}</h1></div>
@@ -322,11 +322,12 @@ export default function Player() {
 
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0">
-            <div ref={playerFrameShellRef} className="relative isolate py-4 sm:py-6 transition-[filter] duration-150">
-              <section ref={playerFrameRef} className="relative z-10 aspect-video w-full overflow-visible rounded-xl border border-white/10 bg-black" aria-label="Video player">
-                <div className="absolute inset-0 overflow-hidden rounded-xl bg-black">
+            <div ref={playerFrameShellRef} className="relative isolate py-4 sm:py-6 transition-[filter] duration-300">
+              <div aria-hidden="true" className="pointer-events-none absolute inset-3 rounded-[22px] bg-gradient-to-r from-amber-500/20 via-red-500/20 to-cyan-400/20 opacity-70 blur-2xl" />
+              <section ref={playerFrameRef} className="relative z-10 aspect-video w-full overflow-visible rounded-xl border border-white/15 bg-black shadow-[0_0_0_1px_rgba(255,255,255,.025)]" aria-label="Video player">
+                <div className="absolute inset-0 overflow-hidden rounded-xl bg-black ring-1 ring-white/5">
                   {!playing ? (
-                    <div className="absolute inset-0 grid place-items-center overflow-hidden bg-zinc-950">
+                    <div className="absolute inset-0 grid place-items-center overflow-hidden bg-black">
                       {posterPath && <img src={posterPath} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35 blur-[1px]" />}
                       <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/30" />
                       <div className="relative z-10 flex flex-col items-center gap-3 text-center">
@@ -415,14 +416,18 @@ export default function Player() {
                   {Array.from({ length: 24 }, (_, index) => index + 1).map((value) => {
                     const active = episode === value;
                     return (
-                      <button key={value} type="button" aria-pressed={active} onClick={() => updateEpisode(season, value)} className={`group flex w-full items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${active ? "border-red-500/60 bg-red-950/45" : "border-transparent bg-white/[.02] hover:border-white/10 hover:bg-white/[.055]"}`}>
-                        <span className={`grid h-9 w-10 shrink-0 place-items-center rounded-md font-mono text-xs font-bold ${active ? "bg-red-600 text-white" : "bg-white/[.07] text-white/60 group-hover:text-white"}`}>{String(value).padStart(2, "0")}</span>
-                        <span className="min-w-0 flex-1">
-                          <span className={`block truncate text-xs font-semibold ${active ? "text-white" : "text-white/75"}`}>Episode {value}</span>
-                          <span className="mt-1 block text-[9px] uppercase tracking-wider text-white/35">Season {season} · Episode {value}</span>
-                        </span>
-                        {active && <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider text-red-200">Playing</span>}
-                      </button>
+                      <button key={value} type="button" aria-pressed={active} onClick={() => updateEpisode(season, value)} className={"group flex w-full items-center gap-3 rounded-lg border p-2 text-left transition " + (active ? "border-red-500/60 bg-red-950/45 shadow-[inset_0_0_24px_rgba(220,38,38,.08)]" : "border-transparent bg-white/[.02] hover:border-white/10 hover:bg-white/[.055]")}>
+  <span className="relative h-[76px] w-[62px] shrink-0 overflow-hidden rounded-md border border-white/10 bg-black">
+    {posterPath ? <img src={posterPath} alt={title + " poster"} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" /> : <span className="grid h-full w-full place-items-center font-mono text-sm font-bold text-white/35">{String(value).padStart(2, "0")}</span>}
+    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/75 to-transparent px-1 pb-1 pt-4 text-center font-mono text-[10px] font-bold text-white">{String(value).padStart(2, "0")}</span>
+  </span>
+  <span className="min-w-0 flex-1 py-1">
+    <span className={"block truncate text-xs font-semibold " + (active ? "text-white" : "text-white/75")}>Episode {value}</span>
+    <span className="mt-1 block text-[9px] uppercase tracking-wider text-white/35">Season {season} · Episode {value}</span>
+    <span className="mt-2 inline-flex rounded-sm border border-white/10 px-1.5 py-0.5 text-[8px] uppercase tracking-wider text-white/40">Watch episode</span>
+  </span>
+  {active && <span className="shrink-0 self-start pt-1 text-[9px] font-bold uppercase tracking-wider text-red-200">Playing</span>}
+</button>
                     );
                   })}
                 </div>
