@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, CalendarDays, Star, Tv, Film, Loader2, RefreshCw } from "lucide-react";
+import { Search, CalendarDays, Star, Tv, Film, RefreshCw } from "lucide-react";
 
 function formatDate(value) {
   if (!value) return "Release date not announced";
