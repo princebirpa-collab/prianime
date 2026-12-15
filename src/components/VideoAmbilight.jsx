@@ -33,7 +33,7 @@ function average(data, width, height, region) {
   return "#" + hex.join("");
 }
 
-export default function VideoAmbilight({ shellRef, frameRef, sourceKey = "" }) {
+export default function VideoAmbilight({ shellRef, frameRef }) {
   const [colors, setColors] = useState(EMPTY);
 
   useEffect(() => {
