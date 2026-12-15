@@ -1,9 +1,8 @@
-import "@/player/ambilight.css";
 import { useEffect, useRef, useState } from "react";
 import { getAmbilightCanvasSize, normalizeAmbilightColors } from "@/player/ambilight";
 
-// Native video frames are sampled locally. A cross-origin iframe can only
-// contribute colours when its provider explicitly posts the documented event.
+// Native video frames are sampled locally. Cross-origin iframe providers can
+// contribute scene colours only through their own explicit colour messages.
 const PROVIDER_ORIGINS = new Set([
   "https://embed.theogpiratebot.to",
   "https://tgvidx.lovable.app",
@@ -34,10 +33,9 @@ function edgeStyle(side, colors) {
   };
 }
 
-export default function VideoAmbilight({ shellRef, frameRef, externalActive = false }) {
+export default function VideoAmbilight({ shellRef, frameRef }) {
   const canvasRef = useRef(null);
   const [hasFrame, setHasFrame] = useState(false);
-  const [hasExternalFrame, setHasExternalFrame] = useState(false);
   const [providerColors, setProviderColors] = useState(null);
 
   useEffect(() => {
@@ -51,7 +49,7 @@ export default function VideoAmbilight({ shellRef, frameRef, externalActive = fa
     const sampleVideo = (timestamp) => {
       if (!alive) return;
       animationFrame = window.requestAnimationFrame(sampleVideo);
-      if (timestamp - lastSample < 150) return;
+      if (timestamp - lastSample < 120) return;
       lastSample = timestamp;
 
       const video = shellRef?.current?.querySelector("video");
@@ -70,7 +68,6 @@ export default function VideoAmbilight({ shellRef, frameRef, externalActive = fa
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
         setHasFrame((current) => current ? current : true);
       } catch {
-        // Cross-origin media without CORS permission cannot be sampled.
         context.clearRect(0, 0, canvas.width, canvas.height);
         setHasFrame((current) => current ? false : current);
       }
@@ -82,10 +79,6 @@ export default function VideoAmbilight({ shellRef, frameRef, externalActive = fa
       window.cancelAnimationFrame(animationFrame);
     };
   }, [shellRef]);
-
-  useEffect(() => {
-    setHasExternalFrame(Boolean(externalActive && frameRef?.current?.tagName === "IFRAME"));
-  }, [externalActive, frameRef]);
 
   useEffect(() => {
     const onProviderColors = (event) => {
@@ -102,24 +95,16 @@ export default function VideoAmbilight({ shellRef, frameRef, externalActive = fa
   }, [frameRef]);
 
   return (
-    <div
-      className="pointer-events-none absolute inset-0 z-0 overflow-visible"
-      aria-hidden="true"
-      data-pri-ambilight={hasExternalFrame && !hasFrame ? "external-ambient" : "live-video"}
-    >
-      <canvas
-        ref={canvasRef}
+    <div className="pointer-events-none absolute inset-0 z-0 overflow-visible" aria-hidden="true"
+      data-pri-ambilight={providerColors ? "provider-video" : hasFrame ? "native-video" : "waiting-for-video"}>
+      <canvas ref={canvasRef}
         className="absolute -inset-[7%] h-[114%] w-[114%] rounded-xl"
         style={{
           filter: "blur(50px) saturate(1.8) brightness(1)",
           transform: "scale(1.15)",
           opacity: hasFrame && !providerColors ? 0.96 : 0,
           transition: "opacity 180ms ease",
-        }}
-      />
-      {hasExternalFrame && !hasFrame && !providerColors && (
-        <div className="pri-iframe-ambilight" />
-      )}
+        }} />
       {providerColors && SIDES.map((side) => (
         <div key={side} style={edgeStyle(side, providerColors)} />
       ))}
