@@ -1,0 +1,27 @@
+/* Cross-origin iframe ambient lighting: animated CSS glow, never a poster substitute. */
+.pri-iframe-ambilight {
+  position: absolute;
+  inset: -9%;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 2rem;
+  opacity: .92;
+  filter: blur(42px) saturate(1.65);
+  transform: scale(1.025);
+  background:
+    radial-gradient(ellipse at 14% 22%, rgba(229, 67, 94, .82), transparent 42%),
+    radial-gradient(ellipse at 84% 18%, rgba(208, 168, 57, .76), transparent 40%),
+    radial-gradient(ellipse at 78% 82%, rgba(34, 182, 195, .72), transparent 42%),
+    radial-gradient(ellipse at 18% 84%, rgba(54, 201, 132, .62), transparent 40%);
+  background-size: 150% 150%;
+  animation: pri-iframe-ambilight-shift 13s ease-in-out infinite alternate;
+  transition: opacity 220ms ease;
+}
+@keyframes pri-iframe-ambilight-shift {
+  0% { background-position: 0% 15%; filter: blur(42px) saturate(1.45) hue-rotate(0deg); }
+  50% { background-position: 100% 55%; filter: blur(48px) saturate(1.8) hue-rotate(12deg); }
+  100% { background-position: 18% 100%; filter: blur(44px) saturate(1.55) hue-rotate(-10deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pri-iframe-ambilight { animation: none; }
+}
