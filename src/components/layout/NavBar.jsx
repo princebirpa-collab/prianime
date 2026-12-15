@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
-import { Menu, Search, X, Compass, Clapperboard, Film, Sparkles, Wand2, Settings, Loader2, Users, Trophy, Users2, Tv2, BookOpen, Music2, Gamepad2, CalendarDays } from "lucide-react";
+import { Menu, Search, X, Compass, Clapperboard, Film, Settings, Loader2, Tv2, BookOpen, Music2, Gamepad2, CalendarDays } from "lucide-react";
 import { useProfile } from "@/lib/profile";
 import { callAniList } from "@/lib/animeApi";
-import ThemeMenu from "@/components/layout/ThemeMenu";
 import NotificationsBell from "@/components/layout/NotificationsBell";
 
 export const NAV_LINKS = [
