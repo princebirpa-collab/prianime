@@ -323,7 +323,7 @@ export default function Player() {
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0">
             <div ref={playerFrameShellRef} className="relative isolate py-4 sm:py-6 transition-[filter] duration-300">
-              <VideoAmbilight posterPath={posterPath} shellRef={playerFrameShellRef} />
+              <VideoAmbilight shellRef={playerFrameShellRef} frameRef={frameRef} sourceKey={selectedServer?.key + ":" + playerUrl} />
               <section ref={playerFrameRef} className="relative z-10 aspect-video w-full overflow-visible rounded-xl border border-white/15 bg-black shadow-[0_0_0_1px_rgba(255,255,255,.025)]" aria-label="Video player">
                 <div className="absolute inset-0 overflow-hidden rounded-xl bg-black ring-1 ring-white/5">
                   {!playing ? (
