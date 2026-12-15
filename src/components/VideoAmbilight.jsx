@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 const SAMPLE_WIDTH = 64;
 const SAMPLE_HEIGHT = 36;
-const SAMPLE_INTERVAL_MS = 90;
-const SMOOTHING = 0.28;
+const SAMPLE_INTERVAL_MS = 75;
+const SMOOTHING = 0.34;
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -193,14 +193,14 @@ export default function VideoAmbilight({ targetRef, shellRef }) {
           coloursRef.current = { ...coloursRef.current, ...next };
           const c = coloursRef.current;
           const glow = clamp(intensityRef.current / 72, 0.2, 1.5);
-          const blur = (value) => Math.round(value * (0.72 + glow * 0.38));
+          const blur = (value) => Math.round(value * (0.9 + glow * 0.52));
           shell.style.setProperty(
             "box-shadow",
-            `0 -${blur(13)}px ${blur(42)}px -${blur(15)}px ${rgba(c.top, 0.9 * glow)}, ${blur(15)}px 0 ${blur(44)}px -${blur(16)}px ${rgba(c.right, 0.86 * glow)}, 0 ${blur(15)}px ${blur(44)}px -${blur(16)}px ${rgba(c.bottom, 0.88 * glow)}, -${blur(15)}px 0 ${blur(44)}px -${blur(16)}px ${rgba(c.left, 0.86 * glow)}, 0 0 ${blur(82)}px -${blur(26)}px ${rgba(c.top, 0.34 * glow)}`,
+            `0 -${blur(24)}px ${blur(112)}px -${blur(24)}px ${rgba(c.top, 0.96 * glow)}, ${blur(24)}px 0 ${blur(124)}px -${blur(26)}px ${rgba(c.right, 0.94 * glow)}, 0 ${blur(24)}px ${blur(124)}px -${blur(26)}px ${rgba(c.bottom, 0.96 * glow)}, -${blur(24)}px 0 ${blur(124)}px -${blur(26)}px ${rgba(c.left, 0.94 * glow)}, 0 0 ${blur(164)}px -${blur(34)}px ${rgba(c.top, 0.48 * glow)}, 0 0 ${blur(220)}px -${blur(60)}px ${rgba(c.bottom, 0.22 * glow)}`,
           );
           shell.style.setProperty(
             "filter",
-            `drop-shadow(0 0 ${blur(18)}px ${rgba(c.top, 0.24 * glow)}) drop-shadow(0 0 ${blur(34)}px ${rgba(c.bottom, 0.18 * glow)})`,
+            `drop-shadow(0 0 ${blur(34)}px ${rgba(c.top, 0.34 * glow)}) drop-shadow(0 0 ${blur(72)}px ${rgba(c.bottom, 0.28 * glow)})`,
           );
           shell.dataset.priAmbilight = "live";
           if (!qualityRef.current) {
@@ -234,8 +234,8 @@ export default function VideoAmbilight({ targetRef, shellRef }) {
             <p className="text-[9px] font-bold uppercase tracking-[.2em] text-white/55">PRI Ambient Light</p>
             {active && <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider text-emerald-300">Live</span>}
           </div>
-          <p className="mt-1 text-xs text-white/70">Four-zone colour matching · smooth cinematic glow</p>
-          <p className="mt-1 text-[10px] leading-4 text-white/40">Share this browser tab once. Colours are sampled locally and are not uploaded.</p>
+          <p className="mt-1 text-xs text-white/70">Live video-colour matching · wide four-sided cinematic bloom</p>
+          <p className="mt-1 text-[10px] leading-4 text-white/40">Enable tab sharing and choose this PRI-ANI tab. Colour sampling stays on your device.</p>
           <label className="mt-3 flex max-w-sm items-center gap-3 text-[10px] text-white/55">
             <span className="shrink-0 uppercase tracking-wider">Glow intensity</span>
             <input
@@ -257,7 +257,7 @@ export default function VideoAmbilight({ targetRef, shellRef }) {
           <button type="button" onClick={startCapture} className="rounded-full border border-amber-400/45 bg-amber-400/10 px-3 py-2 text-[10px] font-semibold text-amber-100 transition hover:bg-amber-400/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">Enable Ambilight</button>
         )}
       </div>
-      {active && <p role="status" className="mt-2 text-[10px] text-emerald-300/80">{quality === "live" ? "Matching the top, sides and bottom of the live video." : "Capture connected · waiting for the first video frame."}</p>}
+      {active && <p role="status" className="mt-2 text-[10px] text-emerald-300/80">{quality === "live" ? "Live colour is driving the wide glow around all four sides of the player." : "Capture connected · waiting for the first video frame."}</p>}
       {error && <p role="status" className="mt-2 text-[10px] leading-4 text-amber-200/85">{error}</p>}
     </section>
   );
