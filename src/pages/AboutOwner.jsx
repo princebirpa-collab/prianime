@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft, BadgeCheck, Code2, Eye, Music2, Pause, Play,
+  ArrowLeft, BadgeCheck, Code2, Eye, Pause, Play,
   SkipBack, SkipForward, Sword, Volume2, VolumeX
 } from "lucide-react";
 
