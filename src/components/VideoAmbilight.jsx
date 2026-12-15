@@ -33,9 +33,10 @@ function edgeStyle(side, colors) {
   };
 }
 
-export default function VideoAmbilight({ shellRef, frameRef }) {
+export default function VideoAmbilight({ shellRef, frameRef, externalActive = false }) {
   const canvasRef = useRef(null);
   const [hasFrame, setHasFrame] = useState(false);
+  const [hasExternalFrame, setHasExternalFrame] = useState(false);
   const [providerColors, setProviderColors] = useState(null);
 
   useEffect(() => {
@@ -82,6 +83,10 @@ export default function VideoAmbilight({ shellRef, frameRef }) {
   }, [shellRef]);
 
   useEffect(() => {
+    setHasExternalFrame(Boolean(externalActive && frameRef?.current?.tagName === "IFRAME"));
+  }, [externalActive, frameRef]);
+
+  useEffect(() => {
     const onProviderColors = (event) => {
       const frame = frameRef?.current;
       if (!frame || event.source !== frame.contentWindow) return;
@@ -99,7 +104,7 @@ export default function VideoAmbilight({ shellRef, frameRef }) {
     <div
       className="pointer-events-none absolute inset-0 z-0 overflow-visible"
       aria-hidden="true"
-      data-pri-ambilight="live-video"
+      data-pri-ambilight={hasExternalFrame && !hasFrame ? "external-ambient" : "live-video"}
     >
       <canvas
         ref={canvasRef}
@@ -111,6 +116,9 @@ export default function VideoAmbilight({ shellRef, frameRef }) {
           transition: "opacity 180ms ease",
         }}
       />
+      {hasExternalFrame && !hasFrame && !providerColors && (
+        <div className="pri-iframe-ambilight" />
+      )}
       {providerColors && SIDES.map((side) => (
         <div key={side} style={edgeStyle(side, providerColors)} />
       ))}
