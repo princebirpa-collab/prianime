@@ -54,6 +54,8 @@ export default function VideoAmbilight({ targetRef, shellRef }) {
   const [active, setActive] = useState(false);
   const [error, setError] = useState("");
   const [quality, setQuality] = useState("waiting");
+  const [intensity, setIntensity] = useState(72);
+  const intensityRef = useRef(72);
   const streamRef = useRef(null);
   const videoRef = useRef(null);
   const frameRef = useRef(0);
@@ -87,6 +89,18 @@ export default function VideoAmbilight({ targetRef, shellRef }) {
       setQuality("waiting");
     }
   }, [clearGlow]);
+
+  useEffect(() => {
+    intensityRef.current = intensity;
+  }, [intensity]);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden" && streamRef.current) stopCapture();
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, [stopCapture]);
 
   useEffect(() => () => stopCapture(false), [stopCapture]);
 
@@ -178,13 +192,15 @@ export default function VideoAmbilight({ targetRef, shellRef }) {
           if (!Object.keys(next).length) return;
           coloursRef.current = { ...coloursRef.current, ...next };
           const c = coloursRef.current;
+          const glow = clamp(intensityRef.current / 72, 0.2, 1.5);
+          const blur = (value) => Math.round(value * (0.72 + glow * 0.38));
           shell.style.setProperty(
             "box-shadow",
-            `0 -13px 42px -15px ${rgba(c.top, 0.9)}, 15px 0 44px -16px ${rgba(c.right, 0.86)}, 0 15px 44px -16px ${rgba(c.bottom, 0.88)}, -15px 0 44px -16px ${rgba(c.left, 0.86)}, 0 0 82px -26px ${rgba(c.top, 0.34)}`,
+            `0 -${blur(13)}px ${blur(42)}px -${blur(15)}px ${rgba(c.top, 0.9 * glow)}, ${blur(15)}px 0 ${blur(44)}px -${blur(16)}px ${rgba(c.right, 0.86 * glow)}, 0 ${blur(15)}px ${blur(44)}px -${blur(16)}px ${rgba(c.bottom, 0.88 * glow)}, -${blur(15)}px 0 ${blur(44)}px -${blur(16)}px ${rgba(c.left, 0.86 * glow)}, 0 0 ${blur(82)}px -${blur(26)}px ${rgba(c.top, 0.34 * glow)}`,
           );
           shell.style.setProperty(
             "filter",
-            `drop-shadow(0 0 18px ${rgba(c.top, 0.24)}) drop-shadow(0 0 34px ${rgba(c.bottom, 0.18)})`,
+            `drop-shadow(0 0 ${blur(18)}px ${rgba(c.top, 0.24 * glow)}) drop-shadow(0 0 ${blur(34)}px ${rgba(c.bottom, 0.18 * glow)})`,
           );
           shell.dataset.priAmbilight = "live";
           if (!qualityRef.current) {
@@ -220,6 +236,20 @@ export default function VideoAmbilight({ targetRef, shellRef }) {
           </div>
           <p className="mt-1 text-xs text-white/70">Four-zone colour matching · smooth cinematic glow</p>
           <p className="mt-1 text-[10px] leading-4 text-white/40">Share this browser tab once. Colours are sampled locally and are not uploaded.</p>
+          <label className="mt-3 flex max-w-sm items-center gap-3 text-[10px] text-white/55">
+            <span className="shrink-0 uppercase tracking-wider">Glow intensity</span>
+            <input
+              aria-label="Glow intensity"
+              type="range"
+              min="20"
+              max="100"
+              step="5"
+              value={intensity}
+              onChange={(event) => setIntensity(Number(event.target.value))}
+              className="h-1 min-w-24 flex-1 cursor-pointer accent-amber-400"
+            />
+            <span className="w-8 text-right font-mono text-amber-200/80">{intensity}%</span>
+          </label>
         </div>
         {active ? (
           <button type="button" onClick={() => stopCapture()} className="rounded-full border border-red-400/40 px-3 py-2 text-[10px] font-semibold text-red-200 transition hover:bg-red-400/10">Turn off</button>
