@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   try {
     await chat.upsertUser(user);
     const world = chat.channel("messaging", "pri-anime-world", { name: "PRI-ANIME World", description: "Official community chat for anime fans", created_by_id: "pri-anime-bot" });
-    await world.create();
+    try { await world.create(); } catch { /* channel may already exist */ }
     await chat.upsertUser({ id: "pri-anime-bot", name: "PRI-ANIME Community", role: "admin" });
     const state = await world.query({ messages: { limit: 1 } });
     if (!state.messages?.length) await world.sendMessage({ text: "Welcome to PRI-ANIME World! Chat about anime, share recommendations, and mark spoilers clearly.", user_id: "pri-anime-bot" });
