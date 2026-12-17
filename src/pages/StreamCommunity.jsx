@@ -13,7 +13,7 @@ export default function StreamCommunity() {
   const user = useMemo(() => ({ id: profile.id, name: profile.name, image: profile.avatar || undefined }), [profile]);
   const client = useCreateChatClient({
     apiKey,
-    user,
+    userData: user,
     tokenOrProvider: async () => {
       const response = await fetch(tokenEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: profile.id, name: profile.name, image: profile.avatar || "" }) });
       const data = await response.json().catch(() => ({}));
