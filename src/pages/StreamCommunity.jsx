@@ -7,12 +7,9 @@ import { useProfile } from "@/lib/profile";
 
 const apiKey = import.meta.env.VITE_STREAM_API_KEY || "";
 const tokenEndpoint = "/api/stream-token";
-const channelFilter = { type: "messaging", members: { $in: [] } };
 
 export default function StreamCommunity() {
   const [profile] = useProfile();
-  const [tokenState, setTokenState] = useState("loading");
-  const [tokenData, setTokenData] = useState(null);
   const user = useMemo(() => ({ id: profile.id, name: profile.name, image: profile.avatar || undefined }), [profile]);
   const client = useCreateChatClient({
     apiKey,
@@ -21,7 +18,7 @@ export default function StreamCommunity() {
       const response = await fetch(tokenEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: profile.id, name: profile.name, image: profile.avatar || "" }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.token) throw new Error(data.error || "Stream token service is not configured.");
-      setTokenData(data); setTokenState("ready"); return data.token;
+      return data.token;
     },
   });
 
