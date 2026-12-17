@@ -48,3 +48,20 @@
 .stream-preview-composer span{float:right;color:#D0A839}
 .stream-loading{max-width:700px;margin:80px auto;display:flex;align-items:center;gap:12px;color:#D0A839}
 @media(max-width:700px){.stream-chat-preview{grid-template-columns:130px 1fr}.stream-community-hero{align-items:flex-start}.stream-online-pill{display:none}.stream-chat-frame{height:75vh}.stream-preview-title{font-size:10px}}
+
+/* Flow liquid-glass navigation: translucent dark glass, glowing active bead, animated demo glow. */
+.discord-mark{color:#d0a839}
+.discord-mark svg{width:30px;height:30px}
+.flow-glass-nav{position:relative;z-index:20;display:flex;align-items:center;justify-content:space-around;gap:6px;width:min(808px,calc(100vw - 28px));min-height:84px;margin:30px auto 10px;padding:10px 12px;border:1px solid rgba(255,255,255,.18);border-top-color:rgba(255,255,255,.48);border-radius:48px;background:rgba(28,27,36,.55);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 22px 55px rgba(0,0,0,.35);overflow:visible}
+.flow-glass-nav:before{content:"";position:absolute;inset:-45px 10%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(111,89,230,.16),transparent 68%);filter:blur(22px)}
+.flow-tab{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:8px;min-width:60px;flex:1;height:62px;color:rgba(255,255,255,.38);text-decoration:none;border-radius:40px;transition:color .35s ease,transform .35s ease}
+.flow-bead{position:absolute;inset:0;z-index:-1;display:flex;align-items:center;justify-content:center;border-radius:44px;transition:all .7s cubic-bezier(.22,.8,.25,1);background:transparent;box-shadow:none}
+.flow-tab.is-active{color:#fff;transform:translateY(-12px)}
+.flow-tab.is-active .flow-bead{inset:-7px 4px 3px;background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.045));border:1px solid rgba(255,255,255,.28);border-top-color:rgba(255,255,255,.65);box-shadow:inset 0 1px 3px rgba(255,255,255,.2),0 0 28px rgba(115,95,255,.25),0 10px 30px rgba(0,0,0,.35);backdrop-filter:blur(18px)}
+.flow-tab-label{font:500 12px 'Geist','IBM Plex Sans',sans-serif;opacity:0;filter:blur(5px);transform:translateY(8px);transition:all .35s ease;white-space:nowrap}
+.flow-tab.is-active .flow-tab-label{opacity:1;filter:blur(0);transform:translateY(13px)}
+.flow-tab.is-active .flow-bead svg{transform:translateY(-11px) scale(1.08);filter:drop-shadow(0 0 10px rgba(255,255,255,.35))}
+.flow-bead svg{transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+.flow-tab:focus-visible{outline:2px solid rgba(255,255,255,.45);outline-offset:3px}
+@media(max-width:560px){.flow-glass-nav{min-height:72px;padding:8px}.flow-tab{height:56px;min-width:0}.flow-tab-label{font-size:10px}.flow-tab.is-active .flow-tab-label{transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){.flow-tab,.flow-bead,.flow-tab-label{transition:none!important}}
