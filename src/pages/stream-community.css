@@ -1,5 +1,3 @@
-@layer stream, stream-overrides;
-@import 'stream-chat-react/dist/css/v2/index.css' layer(stream);
 @layer stream-overrides {
 .stream-pri-theme {
   --str-chat__accent-primary: #D0A839;
