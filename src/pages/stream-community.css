@@ -1,0 +1,52 @@
+@layer stream, stream-overrides;
+@import 'stream-chat-react/dist/css/v2/index.css' layer(stream);
+@layer stream-overrides {
+.stream-pri-theme {
+  --str-chat__accent-primary: #D0A839;
+  --str-chat__chat-bg-outgoing: #5d4714;
+  --str-chat__chat-bg-attachment-outgoing: #5d4714;
+  --str-chat__chat-bg-incoming: #17141b;
+  --str-chat__chat-text-outgoing: #fff8e7;
+  --str-chat__chat-reply-indicator-outgoing: #f0d27a;
+  --str-chat__channel-list-background-color: #0D0A14;
+  --str-chat__channel-background-color: #06050B;
+  --str-chat__message-list-background-color: #06050B;
+  --str-chat__message-input-background-color: #111518;
+  --str-chat__border-color: #252A2D;
+  --str-chat__text-color: #FAF5F7;
+  --str-chat__text-low-emphasis-color: #a5a1a8;
+}
+.stream-pri-theme .str-chat__channel-list { border-right: 1px solid #252A2D; }
+.stream-pri-theme .str-chat__message-input { border: 1px solid #252A2D; border-radius: 10px; }
+.stream-pri-theme .str-chat__message-text-inner { border-radius: 10px; }
+}
+.stream-community-shell{min-height:calc(100vh - 4rem);padding:clamp(16px,3vw,40px);background:#06050B;color:#FAF5F7}
+.stream-community-hero{max-width:1500px;margin:0 auto 24px;display:flex;align-items:center;gap:18px;border-bottom:1px solid #252A2D;padding:8px 0 24px}
+.stream-brand-mark{display:grid;place-items:center;width:54px;height:54px;border:1px solid #D0A83955;background:#D0A83912;color:#D0A839;border-radius:12px}
+.stream-kicker{font:11px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#D0A839}
+.stream-community-hero h1{font:clamp(28px,4vw,48px) 'Bodoni Moda',Georgia,serif;margin:5px 0}
+.stream-community-hero h1 span{color:#D0A839}
+.stream-community-hero p:last-child{font:13px 'IBM Plex Sans',sans-serif;color:#aaa;margin:0}
+.stream-online-pill{margin-left:auto;border:1px solid #36C98444;color:#36C984;padding:8px 11px;font:10px 'IBM Plex Mono',monospace}
+.stream-chat-frame{max-width:1500px;margin:auto;min-height:70vh;height:min(78vh,850px);border:1px solid #252A2D;overflow:hidden;border-radius:10px;background:#06050B}
+.stream-chat-frame .str-chat{height:100%}
+.stream-community-safety{max-width:1500px;margin:15px auto;color:#8b8790;font-size:11px;display:flex;gap:8px;align-items:center}
+.stream-setup-state{max-width:1500px;margin:0 auto 22px;display:flex;gap:16px;padding:18px;border:1px solid #D0A83944;background:#0D0A14;color:#D0A839;border-radius:10px}
+.stream-setup-state h2{color:#FAF5F7;font:20px 'Bodoni Moda',Georgia,serif;margin:0 0 8px}
+.stream-setup-state p{color:#b5b0ba;font:13px/1.6 'IBM Plex Sans',sans-serif;margin:5px 0}
+.stream-setup-state code{color:#FFE0C2;background:#111518;padding:2px 5px}
+.stream-chat-preview{max-width:1500px;margin:auto;min-height:480px;display:grid;grid-template-columns:240px 1fr;border:1px solid #252A2D;border-radius:10px;overflow:hidden;background:#0D0A14}
+.stream-chat-preview aside{border-right:1px solid #252A2D;padding:16px}
+.stream-preview-title{font:12px 'IBM Plex Mono',monospace;color:#D0A839;border-bottom:1px solid #252A2D;padding-bottom:14px;margin-bottom:14px}
+.stream-preview-channel{display:flex;gap:8px;align-items:center;padding:10px;color:#aaa;font-size:13px}
+.stream-preview-channel:first-of-type{background:#D0A83918;color:#FFE0C2}
+.stream-preview-head{padding:18px;border-bottom:1px solid #252A2D;display:flex;gap:10px;align-items:center;font-size:14px}
+.stream-preview-head span{margin-left:auto;color:#777;font-size:11px}
+.stream-preview-welcome{min-height:340px;display:grid;align-content:center;justify-items:center;text-align:center;padding:20px}
+.stream-preview-welcome svg{color:#D0A839}
+.stream-preview-welcome h2{font:25px 'Bodoni Moda',Georgia,serif}
+.stream-preview-welcome p{max-width:420px;color:#aaa;font-size:12px;line-height:1.6}
+.stream-preview-composer{margin:0 18px 18px;padding:14px;border:1px solid #252A2D;background:#111518;color:#777;border-radius:8px;font-size:12px}
+.stream-preview-composer span{float:right;color:#D0A839}
+.stream-loading{max-width:700px;margin:80px auto;display:flex;align-items:center;gap:12px;color:#D0A839}
+@media(max-width:700px){.stream-chat-preview{grid-template-columns:130px 1fr}.stream-community-hero{align-items:flex-start}.stream-online-pill{display:none}.stream-chat-frame{height:75vh}.stream-preview-title{font-size:10px}}
