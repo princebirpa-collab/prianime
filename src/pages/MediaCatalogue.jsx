@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, CalendarDays, Star, Tv, Film, RefreshCw } from "lucide-react";
+import { Search, CalendarDays, Star, Tv, Film, RefreshCw, Volume2, VolumeX } from "lucide-react";
 
 function formatDate(value) {
   if (!value) return "Release date not announced";
@@ -13,6 +13,8 @@ function formatDate(value) {
 export default function MediaCatalogue({ kind = "tv" }) {
   const isTv = kind === "tv";
   const [movieIntro, setMovieIntro] = useState(() => kind === "movie" && sessionStorage.getItem("pri-movie-intro-entered") !== "1");
+  const [movieIntroSound, setMovieIntroSound] = useState(false);
+  const movieIntroVideo = useRef(null);
   const [query, setQuery] = useState("");
   const [committedQuery, setCommittedQuery] = useState("");
   const [mode, setMode] = useState("popular");
@@ -66,9 +68,10 @@ export default function MediaCatalogue({ kind = "tv" }) {
 
   if (movieIntro) {
     return (
-      <main className="relative isolate grid min-h-[100svh] overflow-hidden place-items-center bg-[#06050B] text-[#FAF5F7]">
-        <video className="absolute inset-0 h-full w-full object-cover" src="/movie-intro.mp4.mp4" autoPlay muted loop playsInline aria-hidden="true" />
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/50 to-black/80" />
+      <main className="fixed inset-0 z-[2147483000] isolate grid h-[100dvh] w-screen overflow-hidden place-items-center bg-black text-[#FAF5F7]">
+        <video ref={movieIntroVideo} className="absolute inset-0 h-full w-full object-cover" src="/movie-intro.mp4.mp4" autoPlay muted={!movieIntroSound} loop playsInline preload="auto" aria-hidden="true" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/25 to-black/55" />
+        <button type="button" aria-label={movieIntroSound ? "Mute movie intro" : "Enable movie intro sound"} onClick={async () => { const video = movieIntroVideo.current; if (!video) return; const next = !movieIntroSound; video.muted = !next; setMovieIntroSound(next); if (next) { try { await video.play(); } catch { setMovieIntroSound(false); video.muted = true; } } }} className="absolute right-5 top-5 z-20 grid h-12 w-12 place-items-center rounded-full border border-white/35 bg-black/45 text-white backdrop-blur-sm">{movieIntroSound ? <Volume2 /> : <VolumeX />}</button>
         <div className="relative z-10 flex flex-col items-center px-5 text-center">
           <p className="text-[10px] font-bold uppercase tracking-[.4em] text-[#D0A839]">PRI-ANI-ANIME · CINEMA</p>
           <button type="button" onClick={() => { sessionStorage.setItem("pri-movie-intro-entered", "1"); setMovieIntro(false); }} className="mt-8 border border-[#D0A839] bg-black/35 px-8 py-4 text-sm font-bold tracking-[.2em] text-[#FFE0C2] transition hover:bg-[#D0A839] hover:text-[#06050B]">ENTER A PRI-MOVIE</button>
