@@ -13,6 +13,7 @@ function formatDate(value) {
 export default function MediaCatalogue({ kind = "tv" }) {
   const isTv = kind === "tv";
   const [movieIntro, setMovieIntro] = useState(() => kind === "movie" && sessionStorage.getItem("pri-movie-intro-entered") !== "1");
+  const [movieIntro, setMovieIntro] = useState(() => kind === "movie" && sessionStorage.getItem("pri-movie-intro-entered") !== "1");
   const [query, setQuery] = useState("");
   const [committedQuery, setCommittedQuery] = useState("");
   const [mode, setMode] = useState("popular");
@@ -63,6 +64,19 @@ export default function MediaCatalogue({ kind = "tv" }) {
     setQuery("");
     setPage(1);
   };
+
+  if (movieIntro) {
+    return (
+      <main className="relative isolate grid min-h-[100svh] overflow-hidden place-items-center bg-[#06050B] text-[#FAF5F7]">
+        <video className="absolute inset-0 h-full w-full object-cover" src="/movie-intro.mp4.mp4" autoPlay muted loop playsInline aria-hidden="true" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/50 to-black/80" />
+        <div className="relative z-10 flex flex-col items-center px-5 text-center">
+          <p className="text-[10px] font-bold uppercase tracking-[.4em] text-[#D0A839]">PRI-ANI-ANIME · CINEMA</p>
+          <button type="button" onClick={() => { sessionStorage.setItem("pri-movie-intro-entered", "1"); setMovieIntro(false); }} className="mt-8 border border-[#D0A839] bg-black/35 px-8 py-4 text-sm font-bold tracking-[.2em] text-[#FFE0C2] transition hover:bg-[#D0A839] hover:text-[#06050B]">ENTER A PRI-MOVIE</button>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-[70vh] bg-[#06050B] pb-20 text-[#FAF5F7]">
