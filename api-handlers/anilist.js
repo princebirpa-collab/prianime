@@ -42,12 +42,27 @@ export default async function handler(req, res) {
   }
 
   try {
-    const upstream = await fetch(ANILIST_GRAPHQL, {
+    const requestBody = JSON.stringify({ query, variables });
+    let upstream = await fetch(ANILIST_GRAPHQL, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": "PRI-ANIME/1.0 (anime catalog)" },
-      body: JSON.stringify({ query, variables }),
+      body: requestBody,
       signal: AbortSignal.timeout(10000),
     });
+
+    // Some network/proxy paths reject POST with 405. Retry the same GraphQL
+    // operation as a standards-compliant GET before surfacing an HTTP error.
+    if (upstream.status === 405) {
+      const url = new URL(ANILIST_GRAPHQL);
+      url.searchParams.set("query", query);
+      if (Object.keys(variables).length) url.searchParams.set("variables", JSON.stringify(variables));
+      upstream = await fetch(url, {
+        method: "GET",
+        headers: { Accept: "application/json", "User-Agent": "PRI-ANIME/1.0 (anime catalog)" },
+        signal: AbortSignal.timeout(10000),
+      });
+    }
+
     const raw = await upstream.text();
     let payload;
     try { payload = JSON.parse(raw); }
