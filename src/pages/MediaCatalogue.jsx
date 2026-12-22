@@ -11,7 +11,7 @@ function formatDate(value) {
 }
 
 export default function MediaCatalogue({ kind = "tv" }) {
-  const isTv = kind === "tv";
+  const isTv = kind === "tv";\n  const [movieIntro, setMovieIntro] = useState(() => kind === "movie" && sessionStorage.getItem("pri-movie-intro-entered") !== "1");
   const [query, setQuery] = useState("");
   const [committedQuery, setCommittedQuery] = useState("");
   const [mode, setMode] = useState("popular");
