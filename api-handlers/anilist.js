@@ -5,17 +5,41 @@ function send(res, status, payload) {
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Allow", "GET, POST, OPTIONS");
   res.end(JSON.stringify(payload));
 }
 
-export default async function handler(req, res) {
-  if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
-    return send(res, 405, { errors: [{ message: "Method not allowed. Use POST." }] });
+function parseVariables(value) {
+  if (!value) return {};
+  if (typeof value === "object") return value;
+  if (typeof value === "string") {
+    try {
+      const parsed = JSON.parse(value);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
   }
-  const query = typeof req.body?.query === "string" ? req.body.query : "";
-  const variables = req.body?.variables && typeof req.body.variables === "object" ? req.body.variables : {};
-  if (!query || query.length > 50000) return send(res, 400, { errors: [{ message: "A valid GraphQL query is required." }] });
+  return {};
+}
+
+export default async function handler(req, res) {
+  res.setHeader("Allow", "GET, POST, OPTIONS");
+  if (req.method === "OPTIONS") {
+    res.statusCode = 204;
+    return res.end();
+  }
+  if (req.method !== "GET" && req.method !== "POST") {
+    return send(res, 405, { errors: [{ message: "Method not allowed. Use GET or POST." }] });
+  }
+
+  const query = typeof req.body?.query === "string"
+    ? req.body.query
+    : typeof req.query?.query === "string" ? req.query.query : "";
+  const variables = parseVariables(req.body?.variables ?? req.query?.variables);
+  if (!query || query.length > 50000) {
+    return send(res, 400, { errors: [{ message: "A valid GraphQL query is required." }] });
+  }
 
   try {
     const upstream = await fetch(ANILIST_GRAPHQL, {
