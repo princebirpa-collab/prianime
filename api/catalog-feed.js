@@ -1,2 +1,6 @@
-// Vercel serverless route for the shared catalogue handler.
-export { default } from "../api-handlers/catalog-feed.js";
+// Explicit function export helps Vercel's Node.js function analyzer bundle the handler.
+import catalogFeedHandler from "../api-handlers/catalog-feed.js";
+
+export default function handler(req, res) {
+  return catalogFeedHandler(req, res);
+}
