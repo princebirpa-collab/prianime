@@ -306,18 +306,25 @@ export function getAvailableServers(ep) {
   const season = type === "tv" ? validPositiveInteger(ep.season) : 0;
   const episode = type === "tv" ? validPositiveInteger(ep.episode) : 0;
 
-  // Direct AniList playback is only supported by the existing Vidrift route.
-  // MAL/Kitsu identifiers are not TMDB IDs and are never passed to TMDB embeds.
+  // For AniList-only anime routes, show the full legacy server roster in the selector.
+  // Keep providers requiring TMDB IDs visibly unavailable until a verified mapping exists;
+  // never pass AniList/MAL/Kitsu IDs into TMDB-based embed URLs.
   if (!tmdbId) {
     const anilistId = validPositiveInteger(ep.anilistId ?? ep.anilist);
     if (!anilistId || type !== "tv" || !season || !episode) return [];
     const directAnimeEpisode = { ...ep, type, anilistId: String(anilistId), season, episode };
-    return SERVERS.filter((server) =>
-      server.key === "vidrift" &&
-      server.status !== "disabled" &&
-      server.status !== "offline" &&
-      Boolean(safeBuildUrl(server, directAnimeEpisode))
-    );
+    return SERVERS.map((server) => {
+      if (server.key === "vidrift" && Boolean(safeBuildUrl(server, directAnimeEpisode))) {
+        return { ...server, status: "unknown", availabilityReason: "" };
+      }
+      if (server.key === "vixsrc") {
+        return { ...server, status: "disabled", availabilityReason: "Disabled pending provider authorization and safe test verification." };
+      }
+      if (["mystream", "abyss", "streamhg"].includes(server.key)) {
+        return { ...server, status: "disabled", availabilityReason: "Needs a title/episode-specific provider ID or source link." };
+      }
+      return { ...server, status: "disabled", availabilityReason: "Needs a verified TMDB ID mapping for this anime title." };
+    });
   }
 
   // A TV source is episode-specific. Never silently substitute season 1 / episode 1.
