@@ -27,7 +27,7 @@ export default function Player() {
   const [params, setParams] = useSearchParams();
   const animeId = String(params.get("anime") || "").trim();
   const validAnimeId = /^(?:[1-9]\d{0,8}|mal-[1-9]\d{0,11}|kitsu-[1-9]\d{0,11})$/.test(animeId);
-  const suppliedTmdbId = String(params.get("id") || params.get("tmdbId") || params.get("tmdb") || params.get("tmdb_id") || ((params.get("type") === "movie" || params.get("type") === "tv") && /^[1-9]\\d{0,11}$/.test(animeId) ? animeId : "")).trim();
+  const suppliedTmdbId = String(params.get("id") || params.get("tmdbId") || params.get("tmdb") || params.get("tmdb_id") || ((params.get("type") === "movie" || params.get("type") === "tv") && /^[1-9]\d{0,11}$/.test(animeId) ? animeId : "")).trim();
   const hasSuppliedTmdbId = /^[1-9]\d{0,11}$/.test(suppliedTmdbId);
   const animeSource = useAnimeSource(validAnimeId && !hasSuppliedTmdbId ? animeId : "");
   const resolvedType = animeSource.data?.mediaType === "movie" ? "movie" : "tv";
