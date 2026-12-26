@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import './PrivateGate.css';
 import { LockKeyhole, MessageCircle, UserRound, LoaderCircle } from 'lucide-react';
 
 const VERIFY_URL = 'https://kpcwtxpxfzogzgrrjrdz.supabase.co/functions/v1/verify-prianime-access-code';
