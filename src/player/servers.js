@@ -113,7 +113,7 @@ export const SERVERS = [
     allow: "autoplay; fullscreen; picture-in-picture; encrypted-media",
     buildUrl: (ep) => {
       const id = String(ep.tmdbId || "").trim();
-      if (!/^[1-9]\\d{0,11}$/.test(id)) return "";
+      if (!/^[1-9]\d{0,11}$/.test(id)) return "";
       if (ep.type === "movie") return `https://cinemaos.in/watch/movie/${encodeURIComponent(id)}`;
       if (ep.type === "tv") {
         const season = Number(ep.season);
