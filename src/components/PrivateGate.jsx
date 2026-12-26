@@ -37,7 +37,8 @@ export default function PrivateGate({ children }) {
 
   return (
     <main className="prianime-gate">
-      <div className="prianime-gate-art" aria-hidden="true" />
+      <video className="prianime-gate-video" src="/prianime-lock-bg.mp4.mp4" autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+      <div className="prianime-gate-video-shade" aria-hidden="true" />
       <section className="prianime-gate-panel" aria-labelledby="prianime-gate-title">
         <LockKeyhole className="prianime-gate-lock" size={29} strokeWidth={2.2} />
         <h1 id="prianime-gate-title">PRIANIME</h1>
