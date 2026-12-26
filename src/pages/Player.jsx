@@ -9,7 +9,24 @@ import { getAvailableServers } from "@/player/servers";
 import { getContinueWatching, getResumeTarget, upsertContinueWatching } from "@/player/watchHistory";
 
 const AUDIO_CODES = { hindi: "hin", tamil: "tam", telugu: "tel", bengali: "ben", malayalam: "mal", kannada: "kan", english: "eng", japanese: "jpn", korean: "kor" };
+// Provider origin constants: update THEOG_ORIGIN only if its official embed host changes.
+const THEOG_ORIGIN = "https://embed.theogpiratebot.to";
+const THUGTV_ORIGIN = "https://embed.thugtv.cc";
+const PROVIDER_ORIGINS = { theog: THEOG_ORIGIN, thugtv: THUGTV_ORIGIN };
 const PROGRESS_ORIGINS = new Set(["https://embed.theogpiratebot.to", "https://tgvidx.lovable.app", "https://embed.thugtv.cc"]);
+
+async function checkReachable(origin, timeoutMs = 5000) {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    await fetch(origin + "/", { mode: "no-cors", cache: "no-store", signal: controller.signal });
+    return true;
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
 
 function positive(value, fallback = 1) {
   const number = Number.parseInt(value, 10);
@@ -64,12 +81,33 @@ export default function Player() {
     try { return localStorage.getItem("player:audioLanguage") || "hindi"; } catch { return "hindi"; }
   });
   const [providerNotice, setProviderNotice] = useState("");
+  const [providerStatus, setProviderStatus] = useState({ theog: "checking", thugtv: "checking" });
+  const [providerRetry, setProviderRetry] = useState(0);
   const frameRef = useRef(null);
   const playerFrameRef = useRef(null);
   const playerFrameShellRef = useRef(null);
   const positionRef = useRef(0);
   const durationRef = useRef(0);
   const lastProgressSave = useRef(0);
+  const iframeWatchdogRef = useRef(null);
+
+  const probeProvider = useCallback(async (provider) => {
+    const origin = PROVIDER_ORIGINS[provider];
+    if (!origin) return false;
+    setProviderStatus((current) => ({ ...current, [provider]: "checking" }));
+    const reachable = await checkReachable(origin);
+    setProviderStatus((current) => ({ ...current, [provider]: reachable ? "online" : "offline" }));
+    return reachable;
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all(Object.keys(PROVIDER_ORIGINS).map(async (provider) => {
+      const reachable = await checkReachable(PROVIDER_ORIGINS[provider]);
+      if (!cancelled) setProviderStatus((current) => ({ ...current, [provider]: reachable ? "online" : "offline" }));
+    }));
+    return () => { cancelled = true; };
+  }, [providerRetry]);
 
   const historyServerKey = tmdbId ? getResumeTarget(type, tmdbId)?.serverKey : null;
   const desiredServerKey = params.get("server") || historyServerKey || serverKey;
@@ -77,13 +115,20 @@ export default function Player() {
   const selectedServer = availableServers.find((server) => server.key === desiredServerKey && isSelectableServer(server))
     || availableServers.find((server) => server.key === "elfura" && isSelectableServer(server))
     || availableServers.find(isSelectableServer);
+  const selectedProvider = selectedServer?.key === "elfura" ? "theog" : selectedServer?.key === "thugtv" ? "thugtv" : null;
+  const providerOffline = selectedProvider && providerStatus[selectedProvider] === "offline";
+  const providerWarning = selectedProvider === "theog"
+    ? "TheogPirate is temporarily unreachable (provider-side DNS outage). ThugTV servers are working."
+    : "ThugTV is temporarily unreachable. Try again or select another available server.";
 
   const resumeEntry = getContinueWatching().find((row) =>
     row.type === type && String(row.tmdbId) === tmdbId
     && (type !== "tv" || (Number(row.season) === season && Number(row.episode) === episode))
   );
   const resumeSeconds = resumeEntry?.positionSec || 0;
-  const providerEpisodeRecord = episodeRecord;
+  const providerEpisodeRecord = selectedServer?.key === "thugtv"
+    ? { ...episodeRecord, thugtvOptions: { ...(episodeRecord.thugtvOptions || {}), server: "citadel" } }
+    : episodeRecord;
   const rawPlayerUrl = selectedServer?.buildUrl(providerEpisodeRecord) || "";
   const playerUrl = useMemo(() => {
     if (!rawPlayerUrl) return "";
@@ -113,6 +158,46 @@ export default function Player() {
     }
     saveHistory();
   }, [selectedServer, serverKey, params, setParams, saveHistory]);
+
+  useEffect(() => {
+    if (!selectedProvider) return;
+    probeProvider(selectedProvider);
+  }, [selectedProvider, probeProvider]);
+
+  useEffect(() => {
+    if (providerStatus.theog !== "offline" && providerStatus.thugtv !== "offline") return undefined;
+    const timer = window.setInterval(() => {
+      if (providerStatus.theog === "offline") probeProvider("theog");
+      if (providerStatus.thugtv === "offline") probeProvider("thugtv");
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, [providerStatus, probeProvider]);
+
+  useEffect(() => {
+    // Temporary session fallback only: keep the saved localStorage preference intact.
+    if (providerStatus.theog !== "offline" || params.get("server") || historyServerKey || serverKey !== "elfura") return;
+    const fallback = availableServers.find((server) => server.key === "thugtv" && isSelectableServer(server));
+    if (!fallback) return;
+    setServerKey("thugtv");
+    const next = new URLSearchParams(params);
+    next.set("server", "thugtv");
+    setParams(next, { replace: true });
+    setProviderNotice("TheogPirate is temporarily unreachable; playing on ThugTV · Citadel. TheogPirate will come back automatically.");
+  }, [providerStatus.theog, params, historyServerKey, serverKey, availableServers, setParams]);
+
+  useEffect(() => {
+    if (!playing || !selectedProvider || providerStatus[selectedProvider] === "offline") return undefined;
+    iframeWatchdogRef.current = window.setTimeout(() => {
+      setProviderStatus((current) => ({ ...current, [selectedProvider]: "offline" }));
+      setProviderNotice(selectedProvider === "theog"
+        ? "TheogPirate is temporarily unreachable (provider-side DNS outage). ThugTV servers are working."
+        : "ThugTV did not load in 10 seconds. Please retry or choose another server.");
+    }, 10000);
+    return () => {
+      if (iframeWatchdogRef.current) window.clearTimeout(iframeWatchdogRef.current);
+      iframeWatchdogRef.current = null;
+    };
+  }, [playing, selectedProvider, playerUrl, providerStatus]);
 
   useEffect(() => {
     if (!tmdbId) return;
@@ -336,8 +421,19 @@ export default function Player() {
                         {resumeSeconds > 0 && <span className="text-[11px] text-white/55">Resume available · {Math.floor(resumeSeconds / 60)} min watched</span>}
                       </div>
                     </div>
+                  ) : providerOffline ? (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center">
+                      <p role="alert" className="max-w-xl text-sm leading-6 text-amber-100/85">{providerWarning}</p>
+                      <div className="flex flex-wrap justify-center gap-2">
+                        <button type="button" onClick={() => setProviderRetry((value) => value + 1)} className="rounded-lg border border-amber-400/40 px-4 py-2 text-xs font-semibold text-amber-100 hover:bg-amber-400/10">Retry TheogPirate</button>
+                        <button type="button" onClick={() => selectServer("thugtv")} className="rounded-lg border border-white/20 px-4 py-2 text-xs font-semibold text-white/80 hover:border-amber-400/40">Switch to ThugTV · Citadel</button>
+                      </div>
+                    </div>
                   ) : playerUrl ? (
                     <iframe ref={frameRef} key={selectedServer.key + playerUrl} src={playerUrl} title={selectedServer.label} onLoad={() => {
+                      if (iframeWatchdogRef.current) window.clearTimeout(iframeWatchdogRef.current);
+                      iframeWatchdogRef.current = null;
+                      if (selectedProvider) setProviderStatus((current) => ({ ...current, [selectedProvider]: "online" }));
                       if (selectedServer.key === "vidrift") {
                         const target = frameRef.current?.contentWindow;
                         if (!target) return;
@@ -379,7 +475,7 @@ export default function Player() {
               </p>
             )}
 
-            {providerNotice && selectedServer?.key === "thugtv" && (
+            {providerNotice && (
               <p role="status" className="mt-3 rounded-lg border border-amber-400/25 bg-amber-400/[.06] px-3 py-2 text-xs leading-5 text-amber-100/80">{providerNotice}</p>
             )}
 
