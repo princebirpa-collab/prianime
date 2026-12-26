@@ -103,6 +103,28 @@ export const VIXSRC_ENABLED = false;
 
 export const SERVERS = [
   {
+    key: "cinemaos",
+    label: "CinemaOS",
+    badges: ["Movie", "TV", "CinemaOS"],
+    status: "unknown",
+    resumeParam: null,
+    sandbox: null,
+    referrerPolicy: "strict-origin-when-cross-origin",
+    allow: "autoplay; fullscreen; picture-in-picture; encrypted-media",
+    buildUrl: (ep) => {
+      const id = String(ep.tmdbId || "").trim();
+      if (!/^[1-9]\\d{0,11}$/.test(id)) return "";
+      if (ep.type === "movie") return `https://cinemaos.in/watch/movie/${encodeURIComponent(id)}`;
+      if (ep.type === "tv") {
+        const season = Number(ep.season);
+        const episode = Number(ep.episode);
+        if (!Number.isSafeInteger(season) || season <= 0 || !Number.isSafeInteger(episode) || episode <= 0) return "";
+        return `https://cinemaos.in/watch/tv/${encodeURIComponent(id)}?season=${season}&episode=${episode}`;
+      }
+      return "";
+    },
+  },
+  {
     key: "elfura",
     label: "Hindi•English•Multi Language",
     badges: ["Hindi", "English", "Multi"],
