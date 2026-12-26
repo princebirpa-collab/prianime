@@ -106,13 +106,15 @@ async function getRegistryMatch(animeId) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
-    return json(res, 405, { ok: false, error: "Method not allowed. Use POST." });
+  if (req.method !== "POST" && req.method !== "GET") {
+    res.setHeader("Allow", "GET, POST");
+    return json(res, 405, { ok: false, error: "Method not allowed. Use GET or POST." });
   }
 
   try {
-    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+    const body = req.method === "GET"
+      ? { action: req.query?.action || "resolveAnime", animeId: req.query?.animeId }
+      : (typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {}));
     const action = String(body.action || "resolveAnime");
 
     if (action !== "resolveAnime") {
