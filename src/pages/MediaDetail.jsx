@@ -28,7 +28,7 @@ export default function MediaDetail() {
     setError("");
     fetch("/api/catalog-feed?detail=1&kind=" + encodeURIComponent(kind) + "&id=" + encodeURIComponent(id), { headers: { Accept: "application/json" } })
       .then(async (response) => {
-        const data = await response.json().catch(() => ({}));
+        const contentType = response.headers.get("content-type") || "";\n        const body = await response.text();\n        let data = {};\n        if (contentType.includes("application/json") || body.trim().startsWith("{")) {\n          try { data = JSON.parse(body); } catch { throw new Error("Title API returned invalid JSON. Please retry."); }\n        } else {\n          throw new Error("Title API returned a website page instead of JSON. API route needs a server response; please retry shortly.");\n        }
         if (!response.ok) throw new Error(data.error || "Could not load title details.");
         return data;
       })
