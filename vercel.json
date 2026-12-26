@@ -5,7 +5,7 @@
       "destination": "/api/[...path].js"
     },
     {
-      "source": "/(?!api(?:/|$)).*",
+      "source": "/(.*)",
       "destination": "/"
     }
   ]
