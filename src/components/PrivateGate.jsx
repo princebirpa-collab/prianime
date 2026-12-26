@@ -50,7 +50,7 @@ export default function PrivateGate({ children }) {
           {error && <p className="prianime-gate-error" role="alert">{error}</p>}
         </form>
         <div className="prianime-gate-divider" />
-        <a className="prianime-gate-discord" href="https://discord.com/" target="_blank" rel="noreferrer"><MessageCircle size={16}/> Join Discord Server</a>
+        <a className="prianime-gate-discord" href="https://discord.gg/3qHHWUV7R" target="_blank" rel="noreferrer"><MessageCircle size={16}/> Join Discord Server</a>
         <div className="prianime-gate-user"><UserRound size={13}/> PRIANIME Community</div>
         <p className="prianime-gate-note">Note: To receive an access code, be active on our Discord server.</p>
       </section>
