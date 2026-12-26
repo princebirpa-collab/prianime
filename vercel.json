@@ -5,6 +5,10 @@
       "destination": "/api/health.js"
     },
     {
+      "source": "/api/anilist",
+      "destination": "/api/anilist.js"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/[...path].js"
     },
