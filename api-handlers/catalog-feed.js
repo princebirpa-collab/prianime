@@ -148,7 +148,7 @@ async function mediaDetail(req,res){
   const meta=data.meta, normalized=normalizeCinemeta(meta,kind);
   // Cinemeta IDs are commonly IMDb IDs (tt...), not TMDB numeric IDs.
   // Resolve the IMDb ID against TMDB, then verify the title before exposing playbackId.
-  if(auth && /^tt\\d+$/.test(originalId)){
+  if(auth && /^tt\d+$/.test(originalId)){
    try{
     const found=await tmdbJson("find/"+encodeURIComponent(originalId),{external_source:"imdb_id"});
     const matches=kind==="tv"?(found.tv_results||[]):(found.movie_results||[]);
