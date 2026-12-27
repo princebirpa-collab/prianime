@@ -80,96 +80,13 @@ export default function MediaCatalogue({ kind = "tv" }) {
     );
   }
 
-  return (
-    <main className="min-h-[70vh] bg-[#06050B] pb-20 text-[#FAF5F7]">
-      <header className="relative isolate overflow-hidden border-b border-[#252A2D] bg-[#0D0A14] px-4 py-14 sm:px-8 lg:px-12">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_0%,rgba(208,168,57,.13),transparent_55%)]" />
-        <div className="relative mx-auto max-w-[1500px]">
-          <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.32em] text-[#D0A839]">
-            {isTv ? <Tv className="h-4 w-4" /> : <Film className="h-4 w-4" />}
-            {isTv ? "PRI-SHOW · LIVE-ACTION SERIES" : "PRI-MOVIE · FILM ARCHIVE"}
-          </p>
-          <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight sm:text-6xl">
-            {isTv ? "Live-action series, with the details." : "Movies, with the details."}
-          </h1>
-          <p className="mt-4 max-w-2xl text-sm leading-7 text-white/60 sm:text-base">
-            {isTv
-              ? "Explore live-action TV and web series with release dates, summaries, ratings, season counts and episode information. Animated TV titles are filtered out where TMDB genre data identifies them."
-              : "Explore films with release dates, summaries and community ratings."}
-            {" "}Catalogue metadata is supplied by {attribution}.
-          </p>
-          {!isTv && (
-            <a href="https://www.releases.com/calendar/movies" target="_blank" rel="noopener noreferrer"
-              className="mt-5 inline-flex items-center gap-2 rounded-lg border border-[#D0A839]/50 px-4 py-2.5 text-xs font-semibold text-[#FFE0C2] transition hover:border-[#D0A839] hover:bg-[#D0A839]/10">
-              <CalendarDays className="h-4 w-4" /> Open Releases.com movie release calendar
-            </a>
-          )}
-          <form onSubmit={submitSearch} className="mt-8 flex max-w-2xl gap-2">
-            <label className="sr-only" htmlFor="media-catalogue-search">Search titles</label>
-            <div className="flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-white/15 bg-black/35 px-4">
-              <Search className="h-4 w-4 shrink-0 text-white/40" />
-              <input id="media-catalogue-search" value={query} onChange={(event) => setQuery(event.target.value)}
-                placeholder={isTv ? "Search live-action series..." : "Search movies..."}
-                className="h-12 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/35" />
-            </div>
-            <button type="submit" className="rounded-lg bg-[#D0A839] px-5 text-sm font-bold text-[#06050B] hover:bg-[#e0bc55]">Search</button>
-          </form>
-          {!committedQuery && (
-            <div className="mt-5 flex flex-wrap gap-2">
-              {[["popular", "Popular"], ["trending", "Trending"], ["top_rated", "Top 10"]].map(([id, label]) => (
-                <button key={id} type="button" onClick={() => changeMode(id)}
-                  className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${mode === id ? "border-[#D0A839]/70 bg-[#D0A839]/10 text-[#FFE0C2]" : "border-white/15 text-white/55 hover:text-white"}`}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </header>
-
-      <section className="mx-auto max-w-[1500px] px-4 pt-8 sm:px-8 lg:px-12">
-        {error ? (
-          <div role="alert" className="rounded-xl border border-[#E5435E]/30 bg-[#E5435E]/[.06] p-6">
-            <p className="font-semibold">Could not load titles</p>
-            <p className="mt-2 text-sm text-white/60">{error}</p>
-            <button onClick={() => setRetryNonce((value) => value + 1)} className="mt-4 inline-flex items-center gap-2 text-sm text-[#FFE0C2]"><RefreshCw className="h-4 w-4"/> Retry</button>
-          </div>
-        ) : (
-          <>
-            <div className="mb-5 flex items-center justify-between gap-3">
-              <p className="text-xs uppercase tracking-[.2em] text-white/45">{committedQuery ? `Search results · ${committedQuery}` : mode === "top_rated" ? "Top 10 · highest rated titles" : mode + " titles"}</p>
-              <p className="text-xs text-white/40">Page {page} of {totalPages}</p>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-              {(mode === "top_rated" ? items.slice(0, 10) : items).map((item, rank) => (
-                <Link key={item.id} to={"/media/" + kind + "/" + encodeURIComponent(item.id)} className="group block overflow-hidden rounded-lg border border-[#252A2D] bg-[#0D0A14] transition duration-300 hover:-translate-y-1 hover:border-[#D0A839]/50 hover:shadow-[0_16px_50px_rgba(0,0,0,.28)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D0A839]">
-                  <div className="relative aspect-[2/3] overflow-hidden bg-[#111518]">
-                    {item.poster ? <img src={item.poster} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" /> : <div className="grid h-full place-items-center text-white/25">{isTv ? <Tv/> : <Film/>}</div>}
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-3">
-                      {mode === "top_rated" && <span className="mb-1 inline-flex rounded bg-[#D0A839] px-2 py-0.5 text-[10px] font-bold text-[#06050B]">#{rank + 1} TOP RATED</span>}
-                      <h2 className="line-clamp-2 text-sm font-semibold text-white">{item.title}</h2>
-                    </div>
-                  </div>
-                  <div className="space-y-2 p-3">
-                    <p className="flex items-center gap-1.5 text-[11px] text-[#FFE0C2]/80"><CalendarDays className="h-3.5 w-3.5 shrink-0"/>{formatDate(item.releaseDate)}</p>
-                    <p className="flex items-center gap-1.5 text-[11px] text-white/55"><Star className="h-3.5 w-3.5 text-[#D0A839]"/>{Number(item.rating || 0).toFixed(1)} / 10</p>
-                    {isTv && <p className="text-[11px] text-white/45">{item.seasons ? `${item.seasons} seasons` : "Season count unavailable"} · {item.episodes ? `${item.episodes} episodes` : "Episode count unavailable"}</p>}
-                    {item.overview && <p className="line-clamp-3 text-[11px] leading-5 text-white/45">{item.overview}</p>}
-                  </div>
-                </Link>
-              ))}
-            </div>
-            {!loading && items.length === 0 && <p className="py-16 text-center text-sm text-white/45">No matching titles found.</p>}
-            {loading && <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6" aria-label="Loading more titles">{Array.from({ length: 6 }, (_, index) => <div key={index} className="overflow-hidden rounded-lg border border-white/5 bg-[#0D0A14]"><div className="aspect-[2/3] animate-pulse bg-white/[.06]"/><div className="space-y-2 p-3"><div className="h-3 w-3/4 animate-pulse rounded bg-white/[.08]"/><div className="h-3 w-1/2 animate-pulse rounded bg-white/[.06]"/></div></div>)}</div>}
-            <div className="mt-10 flex items-center justify-center gap-3">
-              <button disabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)} className="rounded-full border border-[#D0A839]/50 px-6 py-3 text-xs font-semibold text-[#FFE0C2] transition hover:bg-[#D0A839]/10 disabled:opacity-30">{loading ? "Loading…" : page >= totalPages ? "No more titles" : "Load more titles"}</button>
-            </div>
-          </>
-        )}
-      </section>
-      <p className="mx-auto mt-12 max-w-4xl px-4 text-center text-[10px] leading-5 text-white/30">
-        Catalogue metadata is supplied by {attribution}. This catalogue provides discovery and metadata only; playback is available only when an authorized source is configured and verified.
-      </p>
-    </main>
-  );
+  const featured = items[0];
+  const detail = (item) => "/media/" + kind + "/" + encodeURIComponent(item.id);
+  const shelf = (list, top = false) => list.map((item, i) => <Link key={item.id} to={detail(item)} className="group flex min-w-[155px] items-end gap-1 sm:min-w-[205px]">{top&&<span className="select-none font-display text-8xl font-bold leading-none text-[#080809] [text-shadow:1px_1px_0_#888,-1px_-1px_0_#888]">{i+1}</span>}<div className="relative w-full overflow-hidden rounded-md border border-white/10 bg-[#111] transition group-hover:-translate-y-1 group-hover:border-[#D0A839]/60">{item.poster?<img src={item.poster} alt={item.title} loading="lazy" className="aspect-[2/3] w-full object-cover transition group-hover:scale-105"/>:<div className="aspect-[2/3]"/>}<div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/70 to-transparent p-3 pt-10"><h3 className="line-clamp-2 text-xs font-semibold">{item.title}</h3><p className="mt-1 text-[10px] text-white/55">{formatDate(item.releaseDate)} · ★ {Number(item.rating||0).toFixed(1)}</p></div></div></Link>);
+  return <main className="min-h-screen overflow-hidden bg-[#080809] pb-20 text-[#f5f3f0]">
+    <div className="mx-auto max-w-[1600px] px-4 pt-5 sm:px-8"><nav className="mb-5 flex items-center gap-5 border-b border-white/[.08] pb-4 text-xs text-white/55"><span className="font-display text-lg text-white">P.</span><Link to="/">Home</Link><Link to="/movies" className={kind==="movie"?"text-white":"hover:text-white"}>Movies</Link><Link to="/shows" className={kind==="tv"?"text-white":"hover:text-white"}>Series</Link><a href="#discover">Discover</a><span className="ml-auto hidden uppercase tracking-[.2em] sm:block">PRI · {isTv?"SHOW":"MOVIE"}</span></nav></div>
+    {featured&&<section className="relative mx-auto min-h-[420px] max-w-[1600px] overflow-hidden sm:min-h-[520px]"><img src={featured.backdrop||featured.poster||""} alt="" className="absolute inset-0 h-full w-full object-cover opacity-55"/><div className="absolute inset-0 bg-gradient-to-r from-[#080809] via-[#080809]/65 to-transparent"/><div className="absolute inset-0 bg-gradient-to-t from-[#080809] via-transparent to-[#080809]/10"/><div className="relative flex min-h-[420px] max-w-3xl flex-col justify-end px-5 pb-12 pt-24 sm:min-h-[520px] sm:px-10 lg:px-14"><p className="text-[10px] font-bold uppercase tracking-[.35em] text-[#D0A839]">Featured · {isTv?"Series spotlight":"Movie spotlight"}</p><h1 className="mt-4 font-display text-4xl font-bold sm:text-6xl">{featured.title}</h1><div className="mt-4 flex flex-wrap gap-3 text-xs text-white/70">{formatDate(featured.releaseDate)} · ★ {Number(featured.rating||0).toFixed(1)} / 10 · {isTv?"SERIES":"FILM"}</div><p className="mt-4 line-clamp-3 max-w-xl text-sm leading-6 text-white/65">{featured.overview||"Discover the title and find your next watch."}</p><Link to={detail(featured)} className="mt-6 inline-flex w-fit items-center gap-2 rounded-md bg-white px-5 py-3 text-xs font-bold text-black hover:bg-[#D0A839]"><Play className="h-4 w-4 fill-current"/> View details</Link></div></section>}
+    <section className="mx-auto max-w-[1600px] px-4 sm:px-8"><div className="mt-8 flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] uppercase tracking-[.3em] text-white/40">Curated catalogue</p><h2 className="mt-2 font-display text-2xl font-semibold sm:text-3xl">{isTv?"Picked for series fans":"Picked for you"}</h2></div><form onSubmit={submitSearch} className="flex items-center rounded-full border border-white/15 bg-white/[.04] px-3"><Search className="h-4 w-4 text-white/40"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={isTv?"Search series":"Search movies"} className="w-32 bg-transparent px-2 py-2 text-xs outline-none sm:w-44"/><button className="text-xs text-white/65">Go</button></form></div><div className="mt-5 flex gap-4 overflow-x-auto pb-4">{shelf(items)}</div>
+      <div className="mt-9 flex items-center justify-between"><div><p className="text-[10px] uppercase tracking-[.3em] text-[#D0A839]">Trending now</p><h2 className="mt-2 font-display text-2xl font-semibold">Top 10 {isTv?"Series":"Movies"} today</h2></div><button onClick={()=>changeMode("top_rated")} className="rounded-full border border-white/20 px-4 py-2 text-xs text-white/65 hover:border-[#D0A839]/60">Top rated</button></div><div className="mt-5 flex gap-3 overflow-x-auto pb-5">{shelf(items.slice(0,10),true)}</div>
+      <div id="discover" className="mt-10 border-t border-white/[.08] pt-8"><p className="text-[10px] uppercase tracking-[.3em] text-white/40">Find your next watch</p><h2 className="mt-2 font-display text-3xl font-semibold">Discover</h2><div className="mt-5 flex flex-wrap gap-2">{[["popular","Popular"],["trending","Trending"],["top_rated","Top rated"]].map(([id,label])=><button key={id} onClick={()=>changeMode(id)} className={"rounded-full border px-4 py-2 text-xs "+(mode===id?"border-[#D0A839] bg-[#D0A839]/15 text-[#FFE0C2]":"border-white/15 text-white/60 hover:text-white")}>{label}</button>)}</div><div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">{items.map(item=><Link key={item.id} to={detail(item)} className="group overflow-hidden rounded-lg border border-white/[.08] bg-[#111] hover:border-[#D0A839]/45">{item.poster?<img src={item.poster} alt="" loading="lazy" className="aspect-[2/3] w-full object-cover transition group-hover:scale-105"/>:<div className="aspect-[2/3]"/>}<div className="p-3"><h3 className="line-clamp-1 text-xs font-semibold">{item.title}</h3><p className="mt-1 text-[10px] text-white/45">{formatDate(item.releaseDate)} · ★ {Number(item.rating||0).toFixed(1)}</p></div></Link>)}</div>{error&&<p role="alert" className="mt-5 text-sm text-[#E5435E]">{error} <button onClick={()=>setRetryNonce(v=>v+1)}>Retry</button></p>}{loading&&<p className="py-8 text-center text-xs text-white/40">Loading catalogue…</p>}{!loading&&!items.length&&!error&&<p className="py-12 text-center text-sm text-white/40">No titles found.</p>}<div className="mt-8 flex justify-center"><button disabled={page>=totalPages||loading} onClick={()=>setPage(v=>v+1)} className="rounded-full border border-[#D0A839]/50 px-6 py-3 text-xs text-[#FFE0C2] disabled:opacity-30">{loading?"Loading…":page>=totalPages?"Catalogue complete":"Load more titles"}</button></div></div><p className="mx-auto mt-12 max-w-4xl text-center text-[10px] text-white/25">Catalogue metadata supplied by {attribution}. Discovery metadata only; playback requires an authorized source.</p></section></main>;
 }
