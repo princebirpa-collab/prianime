@@ -145,7 +145,25 @@ async function mediaDetail(req,res){
   const type=kind==="tv"?"series":"movie";
   const data=await getJson("https://v3-cinemeta.strem.io/meta/"+type+"/"+encodeURIComponent(originalId)+".json");
   if(!data.meta)return send(res,404,{error:"Title details were not found."});
-  return send(res,200,normalizeCinemeta(data.meta,kind));
+  const meta=data.meta, normalized=normalizeCinemeta(meta,kind);
+  // Cinemeta IDs are commonly IMDb IDs (tt...), not TMDB numeric IDs.
+  // Resolve the IMDb ID against TMDB, then verify the title before exposing playbackId.
+  if(auth && /^tt\\d+$/.test(originalId)){
+   try{
+    const found=await tmdbJson("find/"+encodeURIComponent(originalId),{external_source:"imdb_id"});
+    const matches=kind==="tv"?(found.tv_results||[]):(found.movie_results||[]);
+    const candidate=matches[0];
+    if(candidate?.id){
+     const verified=await tmdbJson(kind+"/"+candidate.id,{append_to_response:"credits,videos"});
+     const metaTitle=String(meta.name||"").trim().toLowerCase();
+     const tmdbTitle=String(verified.name||verified.title||"").trim().toLowerCase();
+     if(metaTitle&&tmdbTitle&&(metaTitle===tmdbTitle||metaTitle.includes(tmdbTitle)||tmdbTitle.includes(metaTitle))){
+      return send(res,200,{...normalized,id:String(verified.id),playbackId:String(verified.id),title:verified.name||verified.title||normalized.title,overview:verified.overview||normalized.overview,poster:verified.poster_path?"https://image.tmdb.org/t/p/w500"+verified.poster_path:normalized.poster,backdrop:verified.backdrop_path?"https://image.tmdb.org/t/p/w1280"+verified.backdrop_path:normalized.backdrop,releaseDate:verified.first_air_date||verified.release_date||normalized.releaseDate,rating:Number(verified.vote_average)||normalized.rating,genres:(verified.genres||[]).map(g=>g.name),runtime:verified.runtime||verified.episode_run_time?.[0]||null,seasons:kind==="tv"?(verified.number_of_seasons||0):0,episodes:kind==="tv"?(verified.number_of_episodes||0):0,seasonList:(verified.seasons||[]).map(s=>({season:s.season_number,title:s.name,episodes:s.episode_count,poster:s.poster_path?"https://image.tmdb.org/t/p/w342"+s.poster_path:null,releaseDate:s.air_date||""})),cast:(verified.credits?.cast||[]).slice(0,12).map(person=>({name:person.name,character:person.character,photo:person.profile_path?"https://image.tmdb.org/t/p/w185"+person.profile_path:null})),source:"Cinemeta + verified TMDB"});
+     }
+    }
+   }catch{}
+  }
+  return send(res,200,normalized);
  }catch{return send(res,502,{error:"Title details are temporarily unavailable. Please retry."});}
 }
 const ANILIST="https://graphql.anilist.co", KITSU="https://kitsu.io/api/edge/anime";
