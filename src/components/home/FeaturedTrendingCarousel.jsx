@@ -9,7 +9,8 @@ export default function FeaturedTrendingCarousel() {
     () => items.filter((item) => item?.id && item?.cover && item.status !== "NOT_YET_RELEASED").slice(0, 10),
     [items]
   );
-  const [active, setActive] = useState(0);\n  const thumbRail = useRef(null);
+  const [active, setActive] = useState(0);
+  const thumbRail = useRef(null);
   const featured = anime[active] || anime[0];
   const select = (index) => anime.length && setActive((index + anime.length) % anime.length);
 
