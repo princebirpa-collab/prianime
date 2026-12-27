@@ -1,6 +1,7 @@
 import FeaturedTrendingCarousel from "@/components/home/FeaturedTrendingCarousel";
 import ContinueWatching from "@/components/home/ContinueWatching";
 import LiveCatalogue from "@/components/home/LiveCatalogue";
+import ForYou from "@/components/home/ForYou";
 import AiringRadar from "@/components/home/AiringRadar";
 import { Link } from "react-router-dom";
 import { Gamepad2, Music2, Compass, Tv2, Clapperboard } from "lucide-react";
@@ -18,6 +19,7 @@ export default function Home() {
       </section>
       <div className="pri-home-main-content">
         <ContinueWatching/>
+        <ForYou/>
         <section className="pri-home-heading-simple"><span>YOUR NEXT WATCH</span><h2>Find your <em>next favourite.</em></h2><p>Explore popular anime and discover something new.</p></section>
         <LiveCatalogue/>
         <section className="pri-home-airing-simple"><AiringRadar/></section>
