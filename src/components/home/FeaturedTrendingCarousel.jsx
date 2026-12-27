@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Play, Star, Sparkles } from "lucide-react";
 import { useAnimeList } from "@/hooks/useAnime";
+import { getTasteProfile } from "@/lib/taste";
+import { useEffect as useTasteEffect, useState as useTasteState } from "react";
 
 export default function FeaturedTrendingCarousel() {
   const { items = [], loading, error } = useAnimeList({ action: "trending", perPage: 10 });
@@ -11,7 +13,16 @@ export default function FeaturedTrendingCarousel() {
   );
   const [active, setActive] = useState(0);
   const thumbRail = useRef(null);
-  const featured = anime[active] || anime[0];
+  const [tasteFeatured, setTasteFeatured] = useTasteState(null);
+  useTasteEffect(() => {
+    let alive = true;
+    getTasteProfile().then((profile) => {
+      const pick = profile.sourceItems?.find((item) => item.id && item.cover);
+      if (alive && profile.hasTaste && pick) setTasteFeatured(pick);
+    });
+    return () => { alive = false; };
+  }, []);
+  const featured = tasteFeatured || anime[active] || anime[0];
   const select = (index) => anime.length && setActive((index + anime.length) % anime.length);
 
   useEffect(() => {
