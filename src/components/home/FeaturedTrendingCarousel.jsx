@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Play, Star, Sparkles } from "lucide-react";
 import { useAnimeList } from "@/hooks/useAnime";
@@ -9,7 +9,7 @@ export default function FeaturedTrendingCarousel() {
     () => items.filter((item) => item?.id && item?.cover && item.status !== "NOT_YET_RELEASED").slice(0, 10),
     [items]
   );
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(0);\n  const thumbRail = useRef(null);
   const featured = anime[active] || anime[0];
   const select = (index) => anime.length && setActive((index + anime.length) % anime.length);
 
@@ -141,14 +141,14 @@ export default function FeaturedTrendingCarousel() {
       </div>
 
       {anime.length > 0 && (
-        <div className="relative flex gap-3 overflow-x-auto border-t border-white/10 bg-black/20 px-5 py-4 sm:px-10 lg:px-16">
+        <div ref={thumbRail} className="no-scrollbar relative flex snap-x snap-mandatory gap-3 overflow-x-auto border-t border-white/10 bg-black/20 px-5 py-4 sm:px-10 lg:px-16">
           {anime.map((item, index) => (
             <button
               key={item.id}
               type="button"
               onClick={() => select(index)}
               aria-pressed={active === index}
-              className={`group flex shrink-0 items-center gap-2 rounded-[8px] border p-1.5 pr-3 transition ${
+              className={`group flex shrink-0 snap-center items-center gap-2 rounded-[8px] border p-1.5 pr-3 transition ${
                 active === index
                   ? "border-[#D0A839]/70 bg-[#D0A839]/10"
                   : "border-white/10 bg-white/[.025] opacity-65 hover:opacity-100"
