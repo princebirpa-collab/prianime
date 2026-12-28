@@ -14,7 +14,7 @@ export const NAV_LINKS = [
   { to: "/community", label: "Community Chat", icon: MessageCircle },
   { to: "/music", label: "Music", icon: Headphones },
   { to: "/games", label: "Games", icon: Gamepad2 },
-  { to: "/library", label: "Saved", icon: Bookmark },\n  { to: "/discover", label: "Discover", icon: Compass },\n  { to: "/reels", label: "Reels", icon: Clapperboard },
+  { to: "/library", label: "Saved", icon: Bookmark },\n  { to: "/browse", label: "Discover", icon: Compass },\n  { to: "/reels", label: "Reels", icon: Clapperboard },
   { to: "/watch", label: "Watch", icon: Film },
   { to: "/manhwa", label: "Manhwa", icon: BookOpen },
 ];
@@ -97,7 +97,7 @@ export default function NavBar() {
     <header className="fixed bottom-3 left-1/2 z-[100] w-[calc(100%-1rem)] max-w-[760px] -translate-x-1/2 text-white">
       <div className="relative flex items-center gap-1 rounded-full border border-white/15 bg-black/35 px-1.5 py-1.5 shadow-[0_14px_42px_rgba(0,0,0,.42)] backdrop-blur-2xl sm:px-2">
         <div className="flex min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto [scrollbar-width:none]">
-          {[{to:"/",label:"Home",icon:House},{to:"/browse",label:"Anime",icon:Play},{to:"/library",label:"Saved",icon:Bookmark},{to:"/discover",label:"Discover",icon:Compass},{to:"/games",label:"Games",icon:Gamepad2},{to:"/music",label:"Music",icon:Headphones}].map((link) => <NavLink key={link.to} to={link.to} end={link.to === "/"} title={link.label} aria-label={link.label} className={({isActive}) => "grid h-9 w-9 shrink-0 place-items-center rounded-full transition " + (isActive ? "bg-white/10 text-white ring-1 ring-white/15" : "text-white/70 hover:bg-white/10 hover:text-white")}><link.icon className="h-[17px] w-[17px]"/></NavLink>)}
+          {[{to:"/",label:"Home",icon:House},{to:"/browse",label:"Anime",icon:Play},{to:"/library",label:"Saved",icon:Bookmark},{to:"/browse",label:"Discover",icon:Compass},{to:"/games",label:"Games",icon:Gamepad2},{to:"/music",label:"Music",icon:Headphones}].map((link) => <NavLink key={link.to} to={link.to} end={link.to === "/"} title={link.label} aria-label={link.label} className={({isActive}) => "grid h-9 w-9 shrink-0 place-items-center rounded-full transition " + (isActive ? "bg-white/10 text-white ring-1 ring-white/15" : "text-white/70 hover:bg-white/10 hover:text-white")}><link.icon className="h-[17px] w-[17px]"/></NavLink>)}
         </div>
         <div className="flex shrink-0 items-center gap-1 border-l border-white/10 pl-1">
           {searchField(false)}
