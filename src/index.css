@@ -613,3 +613,23 @@ body::before,body::after { display:none!important; }
 .pri-home-section-intro,.pri-simple-home .pri-home-airing-simple { border-color:#301010!important; }
 button,a,[role=button] { transition:background-color .18s ease,border-color .18s ease,color .18s ease; }
 @media(max-width:640px){.pri-simple-home .pri-home-quicklinks{grid-template-columns:1fr}.pri-home-main-content{padding:0 12px}}
+
+
+/* User request: strict black-and-white UI, pure black surfaces, no colored glow or ambient tint. */
+:root,[data-theme]{--background:0 0% 0%;--foreground:0 0% 97%;--card:0 0% 4%;--card-foreground:0 0% 97%;--popover:0 0% 4%;--popover-foreground:0 0% 97%;--primary:0 0% 92%;--primary-foreground:0 0% 3%;--secondary:0 0% 9%;--secondary-foreground:0 0% 95%;--muted:0 0% 8%;--muted-foreground:0 0% 62%;--accent:0 0% 12%;--accent-foreground:0 0% 96%;--border:0 0% 16%;--input:0 0% 10%;--ring:0 0% 82%;--gold:0 0% 92%;--amethyst:0 0% 12%;--surface:0 0% 4%;}
+html,body,#root{min-height:100%;background:#000!important;color:#f7f7f7!important;}
+body,body::before,body::after{background:#000!important;background-image:none!important;}
+body::before,body::after,.pri-home-ambient,.pri-home-reborn .pri-home-ambient,.pri-catalogue-orb{display:none!important;}
+.glass,.glass-strong{background:#050505!important;border-color:#202020!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+.glow-soft,.glow-hover:hover,.pri-catalogue-header,.pri-game-hero,.pri-music-hero{box-shadow:none!important;}
+.glow-hover:hover{border-color:#555!important;transform:translateY(-1px);}
+.gold-text,.pri-home-kicker,.pri-home-dot,.pri-home-section-intro h2 span,.pri-home-intro-reborn h2 span,.pri-home-shortcuts a span,.pri-home-side-icon,.pri-home-side-label,.pri-home-side-note>a,.pri-catalogue-gradient,.pri-entertainment-heading h2 span,.pri-catalogue-chip{color:#ddd!important;background:none!important;-webkit-text-fill-color:#ddd!important;}
+.pri-home-dot{background:#ddd!important;box-shadow:none!important;}
+.pri-simple-home,.pri-home,.pri-home-reborn,.prianime-experience,.pri-entertainment{background:#000!important;}
+.pri-simple-home .pri-home-quicklinks a,.pri-entertainment-card,.pri-game-hero,.pri-music-hero,.pri-game-link-card,.pri-music-card,.pri-catalogue-header,.pri-home-side-note{background:#050505!important;border:1px solid #202020!important;box-shadow:none!important;}
+.pri-home-shortcuts a,.pri-catalogue-tags .pri-catalogue-chip,.pri-home-quicklinks a{background:#050505!important;border-color:#222!important;color:#ddd!important;}
+.pri-home-shortcuts a:hover,.pri-catalogue-tags .pri-catalogue-chip:hover,.pri-home-quicklinks a:hover,.pri-entertainment-card:hover,.pri-game-link-card:hover,.pri-music-card:hover{background:#111!important;border-color:#666!important;box-shadow:none!important;}
+.pri-home-quicklinks a svg{color:#ddd!important;}
+.pri-home-section-intro,.pri-simple-home .pri-home-airing-simple{border-color:#202020!important;}
+footer{background:#030303!important;border-color:#202020!important;}
+button,a,[role=button]{transition:background-color .18s ease,border-color .18s ease,color .18s ease;}
