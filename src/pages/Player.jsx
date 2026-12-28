@@ -58,6 +58,11 @@ export default function Player() {
   const episode = type === "tv" ? positive(params.get("episode"), Math.max(1, 1 + (Number(animeSource.data?.episodeOffset) || 0))) : 0;
   const title = params.get("title") || "PRI-ANI-ANIME";
   const posterPath = params.get("poster") || "";
+  // Optional episode-specific artwork map: { episodes: { "1": "https://...jpg", "2": "https://...jpg" } }.
+  // Keep the title poster as a safe fallback whenever an episode image is missing.
+  const epBanners = animeSource.data?.episodes && typeof animeSource.data.episodes === "object"
+    ? animeSource.data.episodes
+    : {};
   const baseEpisodeRecord = useMemo(() => getEpisodeRecord(type, tmdbId, season, episode), [type, tmdbId, season, episode]);
   const episodeRecord = useMemo(() => ({
     ...baseEpisodeRecord,
@@ -512,7 +517,7 @@ export default function Player() {
                     return (
                       <button key={value} type="button" aria-pressed={active} onClick={() => updateEpisode(season, value)} className={"group flex w-full items-center gap-3 rounded-lg border p-2 text-left transition " + (active ? "border-red-500/60 bg-red-950/45 shadow-[inset_0_0_24px_rgba(220,38,38,.08)]" : "border-transparent bg-white/[.02] hover:border-white/10 hover:bg-white/[.055]")}>
   <span className="relative h-[76px] w-[62px] shrink-0 overflow-hidden rounded-md border border-white/10 bg-black">
-    {posterPath ? <img src={posterPath} alt={title + " poster"} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" /> : <span className="grid h-full w-full place-items-center font-mono text-sm font-bold text-white/35">{String(value).padStart(2, "0")}</span>}
+    {thumb ? <img src={thumb} alt={title + " episode " + value} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" /> : <span className="grid h-full w-full place-items-center font-mono text-sm font-bold text-white/35">{String(value).padStart(2, "0")}</span>}
     <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/75 to-transparent px-1 pb-1 pt-4 text-center font-mono text-[10px] font-bold text-white">{String(value).padStart(2, "0")}</span>
   </span>
   <span className="min-w-0 flex-1 py-1">
