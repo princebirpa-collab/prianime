@@ -73,9 +73,9 @@ export default function NavBar() {
     <div className={"relative " + (mobile ? "w-full" : "")}>
       <form onSubmit={submit} className={mobile ? "w-full" : "hidden items-center md:flex"}>
         <label htmlFor={mobile ? "nav-search-mobile" : "nav-search"} className="sr-only">Search anime</label>
-        <div className={"flex h-9 items-center gap-2 rounded-full border border-border/70 bg-foreground/[0.04] px-3 transition focus-within:border-primary/60 " + (mobile ? "w-full" : "")}>
+        <div className={"flex h-7 items-center gap-1.5 rounded-full border border-border/70 bg-foreground/[0.04] px-2 transition focus-within:border-primary/60 " + (mobile ? "w-full" : "")}>
           <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <input id={mobile ? "nav-search-mobile" : "nav-search"} value={query} onFocus={() => setSuggestionsVisible(true)} onChange={(event) => setQuery(event.target.value)} placeholder={mobile ? "Search titles, genres, studios…" : "Search anime…"} aria-label="Search anime" aria-expanded={suggestionsVisible && query.trim().length >= 2} aria-controls={mobile ? "nav-search-suggestions-mobile" : "nav-search-suggestions"} className={(mobile ? "w-full" : "w-32 lg:w-44") + " bg-transparent text-sm outline-none placeholder:text-muted-foreground/80"} />
+          <input id={mobile ? "nav-search-mobile" : "nav-search"} value={query} onFocus={() => setSuggestionsVisible(true)} onChange={(event) => setQuery(event.target.value)} placeholder={mobile ? "Search titles, genres, studios…" : "Search anime…"} aria-label="Search anime" aria-expanded={suggestionsVisible && query.trim().length >= 2} aria-controls={mobile ? "nav-search-suggestions-mobile" : "nav-search-suggestions"} className={(mobile ? "w-full" : "w-24 lg:w-28") + " bg-transparent text-sm outline-none placeholder:text-muted-foreground/80"} />
           {suggestionsLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Searching" />}
         </div>
       </form>
@@ -96,17 +96,17 @@ export default function NavBar() {
   );
 
   return (
-    <header className="fixed bottom-3 left-1/2 z-[100] w-[calc(100%-1rem)] max-w-[760px] -translate-x-1/2 text-white">
-      <div className="relative flex items-center gap-1 rounded-full border border-white/15 bg-black/35 px-1.5 py-1.5 shadow-[0_14px_42px_rgba(0,0,0,.42)] backdrop-blur-2xl sm:px-2">
-        <div className="flex min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto [scrollbar-width:none]">
-          {[{to:"/",label:"Home",icon:House},{to:"/browse",label:"Anime",icon:Play},{to:"/library",label:"Saved",icon:Bookmark},{to:"/browse",label:"Discover",icon:Compass},{to:"/games",label:"Games",icon:Gamepad2},{to:"/music",label:"Music",icon:Headphones}].map((link) => <NavLink key={link.to} to={link.to} end={link.to === "/"} title={link.label} aria-label={link.label} className={({isActive}) => "grid h-9 w-9 shrink-0 place-items-center rounded-full transition " + (isActive ? "bg-white/10 text-white ring-1 ring-white/15" : "text-white/70 hover:bg-white/10 hover:text-white")}><link.icon className="h-[17px] w-[17px]"/></NavLink>)}
+    <header className="fixed bottom-3 left-1/2 z-[100] w-[calc(100%-1.5rem)] max-w-[370px] -translate-x-1/2 text-white">
+      <div className="relative flex items-center gap-0.5 rounded-full border border-white/15 bg-black/35 px-1 py-1 shadow-[0_14px_42px_rgba(0,0,0,.42)] backdrop-blur-2xl sm:px-1.5">
+        <div className="flex min-w-0 flex-1 items-center justify-center gap-0 overflow-x-auto [scrollbar-width:none]">
+          {[{to:"/",label:"Home",icon:House},{to:"/browse",label:"Anime",icon:Play},{to:"/library",label:"Saved",icon:Bookmark},{to:"/browse",label:"Discover",icon:Compass},{to:"/games",label:"Games",icon:Gamepad2},{to:"/music",label:"Music",icon:Headphones}].map((link) => <NavLink key={link.to} to={link.to} end={link.to === "/"} title={link.label} aria-label={link.label} className={({isActive}) => "grid h-7 w-7 shrink-0 place-items-center rounded-full transition " + (isActive ? "bg-white/10 text-white ring-1 ring-white/15" : "text-white/70 hover:bg-white/10 hover:text-white")}><link.icon className="h-4 w-4"/></NavLink>)}
         </div>
-        <div className="flex shrink-0 items-center gap-1 border-l border-white/10 pl-1">
+        <div className="flex shrink-0 items-center gap-0.5 border-l border-white/10 pl-1">
           {searchField(false)}
-          <button type="button" onClick={() => setSearchOpen((value) => !value)} aria-label="Search" aria-expanded={searchOpen} className="grid h-8 w-8 place-items-center rounded-lg text-white/70 transition hover:bg-white/5 hover:text-white md:hidden"><Search className="h-4 w-4"/></button>
+          <button type="button" onClick={() => setSearchOpen((value) => !value)} aria-label="Search" aria-expanded={searchOpen} className="grid h-7 w-7 place-items-center rounded-full text-white/70 transition hover:bg-white/5 hover:text-white md:hidden"><Search className="h-4 w-4"/></button>
           <NotificationsBell />
-          <Link to="/settings" title="Profile" className="grid h-9 w-9 place-items-center rounded-full border border-white/15 bg-white/[.04] text-white/75 transition hover:bg-white/10 hover:text-white"><UserRound className="h-4 w-4"/></Link>
-          <button type="button" onClick={() => setMobileOpen((value) => !value)} aria-label={mobileOpen ? "Close menu" : "Open menu"} aria-expanded={mobileOpen} className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/70 transition hover:bg-white/10 hover:text-white">{mobileOpen ? <X className="h-4 w-4"/> : <LayoutGrid className="h-4 w-4"/>}</button>
+          <Link to="/settings" title="Profile" className="grid h-7 w-7 place-items-center rounded-full border border-white/15 bg-white/[.04] text-white/75 transition hover:bg-white/10 hover:text-white"><UserRound className="h-4 w-4"/></Link>
+          <button type="button" onClick={() => setMobileOpen((value) => !value)} aria-label={mobileOpen ? "Close menu" : "Open menu"} aria-expanded={mobileOpen} className="grid h-7 w-7 place-items-center rounded-full border border-white/10 bg-white/5 text-white/70 transition hover:bg-white/10 hover:text-white">{mobileOpen ? <X className="h-4 w-4"/> : <LayoutGrid className="h-4 w-4"/>}</button>
         </div>
       </div>
       {searchOpen && <div className="absolute bottom-full mb-2 w-full rounded-2xl border border-white/10 bg-[#100e14]/95 px-4 py-3 shadow-2xl backdrop-blur-2xl md:hidden">{searchField(true)}</div>}
