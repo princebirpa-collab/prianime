@@ -14,7 +14,9 @@ export const NAV_LINKS = [
   { to: "/community", label: "Community Chat", icon: MessageCircle },
   { to: "/music", label: "Music", icon: Headphones },
   { to: "/games", label: "Games", icon: Gamepad2 },
-  { to: "/library", label: "Saved", icon: Bookmark },\n  { to: "/browse", label: "Discover", icon: Compass },\n  { to: "/reels", label: "Reels", icon: Clapperboard },
+  { to: "/library", label: "Saved", icon: Bookmark },
+  { to: "/browse", label: "Discover", icon: Compass },
+  { to: "/reels", label: "Reels", icon: Clapperboard },
   { to: "/watch", label: "Watch", icon: Film },
   { to: "/manhwa", label: "Manhwa", icon: BookOpen },
 ];
