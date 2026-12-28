@@ -102,14 +102,11 @@ export default function NavBar() {
           {[{to:"/",label:"Home",icon:House},{to:"/browse",label:"Anime",icon:Play},{to:"/library",label:"Saved",icon:Bookmark},{to:"/browse",label:"Discover",icon:Compass},{to:"/games",label:"Games",icon:Gamepad2},{to:"/music",label:"Music",icon:Headphones}].map((link) => <NavLink key={link.to} to={link.to} end={link.to === "/"} title={link.label} aria-label={link.label} className={({isActive}) => "grid h-7 w-7 shrink-0 place-items-center rounded-full transition " + (isActive ? "bg-white/10 text-white ring-1 ring-white/15" : "text-white/70 hover:bg-white/10 hover:text-white")}><link.icon className="h-4 w-4"/></NavLink>)}
         </div>
         <div className="flex shrink-0 items-center gap-0.5 border-l border-white/10 pl-1">
-          {searchField(false)}
-          <button type="button" onClick={() => setSearchOpen((value) => !value)} aria-label="Search" aria-expanded={searchOpen} className="grid h-7 w-7 place-items-center rounded-full text-white/70 transition hover:bg-white/5 hover:text-white md:hidden"><Search className="h-4 w-4"/></button>
           <NotificationsBell />
           <Link to="/settings" title="Profile" className="grid h-7 w-7 place-items-center rounded-full border border-white/15 bg-white/[.04] text-white/75 transition hover:bg-white/10 hover:text-white"><UserRound className="h-4 w-4"/></Link>
           <button type="button" onClick={() => setMobileOpen((value) => !value)} aria-label={mobileOpen ? "Close menu" : "Open menu"} aria-expanded={mobileOpen} className="grid h-7 w-7 place-items-center rounded-full border border-white/10 bg-white/5 text-white/70 transition hover:bg-white/10 hover:text-white">{mobileOpen ? <X className="h-4 w-4"/> : <LayoutGrid className="h-4 w-4"/>}</button>
         </div>
       </div>
-      {searchOpen && <div className="absolute bottom-full mb-2 w-full rounded-2xl border border-white/10 bg-[#100e14]/95 px-4 py-3 shadow-2xl backdrop-blur-2xl md:hidden">{searchField(true)}</div>}
       {mobileOpen && <nav aria-label="Main menu" className="absolute bottom-full right-0 mb-2 grid max-h-[min(78vh,620px)] w-[min(90vw,340px)] gap-1 overflow-y-auto rounded-3xl border border-white/15 bg-black/40 p-3 shadow-[0_20px_60px_rgba(0,0,0,.5)] backdrop-blur-3xl">{NAV_LINKS.concat({to:"/settings",label:"Profile",icon:Settings}).map((link) => <NavLink key={link.to} to={link.to} end={link.to === "/"} onClick={() => setMobileOpen(false)} className={({isActive}) => "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm " + (isActive ? "bg-primary/15 text-primary" : "text-white/70 hover:bg-white/5")}><link.icon className="h-4 w-4" aria-hidden="true"/>{link.label}</NavLink>)}</nav>}
     </header>
   );
