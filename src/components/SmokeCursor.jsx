@@ -28,15 +28,15 @@ export default function SmokeCursor() {
     document.body.append(dot, ring);
 
     const colors = [[255,45,111],[123,92,255],[34,211,238],[255,255,255]];
-    const sprites = colors.map(([r,g,b]) => {
+    const sprites = colors.map(([r,green,b]) => {
       const s = document.createElement('canvas'); s.width = s.height = 128;
       const c = s.getContext('2d');
-      const g = c.createRadialGradient(64,64,0,64,64,64);
-      g.addColorStop(0, `rgba(${r},${g},${b},.85)`);
-      g.addColorStop(.3, `rgba(${r},${g},${b},.4)`);
-      g.addColorStop(.7, `rgba(${r},${g},${b},.08)`);
-      g.addColorStop(1, `rgba(${r},${g},${b},0)`);
-      c.fillStyle = g; c.fillRect(0,0,128,128); return s;
+      const gradient = c.createRadialGradient(64,64,0,64,64,64);
+      gradient.addColorStop(0, `rgba(${r},${green},${b},.85)`);
+      gradient.addColorStop(.3, `rgba(${r},${green},${b},.4)`);
+      gradient.addColorStop(.7, `rgba(${r},${green},${b},.08)`);
+      gradient.addColorStop(1, `rgba(${r},${green},${b},0)`);
+      c.fillStyle = gradient; c.fillRect(0,0,128,128); return s;
     });
     let w=0,h=0,dpr=1,raf=0,last=performance.now();
     const particles=[];
