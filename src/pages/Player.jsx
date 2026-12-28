@@ -4,6 +4,7 @@ import useAnimeSource from "@/components/video/useAnimeSource";
 import { Play, ChevronLeft, ChevronRight } from "lucide-react";
 import ServerSelector from "@/components/ServerSelector";
 import VideoAmbilight from "@/components/VideoAmbilight";
+import { AmbientGlow } from "@/components/player/ambient";
 import { getEpisodeRecord } from "@/player/episodeData";
 import { getAvailableServers } from "@/player/servers";
 import { getContinueWatching, getResumeTarget, upsertContinueWatching } from "@/player/watchHistory";
@@ -414,6 +415,7 @@ export default function Player() {
           <div className="min-w-0">
             <div ref={playerFrameShellRef} className="relative isolate py-4 sm:py-6 transition-[filter] duration-300">
               <VideoAmbilight key={selectedServer?.key + ":" + playerUrl} shellRef={playerFrameShellRef} frameRef={frameRef} externalActive={playing && Boolean(playerUrl)} />
+              <AmbientGlow className="relative aspect-video w-full rounded-xl border border-white/15 bg-black">
               <section ref={playerFrameRef} className="relative z-10 aspect-video w-full overflow-visible rounded-xl border border-white/15 bg-black shadow-[0_0_0_1px_rgba(255,255,255,.025)]" aria-label="Video player">
                 <div className="absolute inset-0 overflow-hidden rounded-xl bg-black ring-1 ring-white/5">
                   {!playing ? (
@@ -456,6 +458,7 @@ export default function Player() {
                   )}
                 </div>
               </section>
+              </AmbientGlow>
             </div>
 
             <ServerSelector servers={availableServers} activeKey={selectedServer?.key} onSelect={selectServer} mainKey="elfura" openRequest={serverPanelRequest} />
