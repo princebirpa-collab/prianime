@@ -1,0 +1,33 @@
+.watch-ambient-light {
+  position: relative;
+  isolation: isolate;
+  /* Keep overflow visible here so the halo is not clipped. */
+}
+.watch-ambient-light .watch-ambient-glow {
+  position: absolute;
+  inset: calc(-1 * var(--ambient-spread, 22.5%));
+  z-index: -1;
+  border-radius: 24px;
+  background: var(--ambient-color, transparent);
+  filter: blur(var(--ambient-blur, 62px)) saturate(1.25);
+  opacity: 0;
+  transition: opacity .5s ease;
+  pointer-events: none;
+  will-change: opacity;
+}
+.watch-ambient-light[data-ambient-active="true"] .watch-ambient-glow { opacity: .6; }
+.watch-ambient-light .watch-ambient-content {
+  position: relative;
+  z-index: 0;
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+}
+@media (max-width: 767px) {
+  .watch-ambient-light .watch-ambient-glow { filter: blur(var(--ambient-blur, 62px)) saturate(1.2); }
+  .watch-ambient-light[data-ambient-active="true"] .watch-ambient-glow { opacity: calc(.6 * .68); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .watch-ambient-light .watch-ambient-glow { display: none !important; }
+}
