@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Search, Loader2, SlidersHorizontal, TrendingUp, Star, ArrowUpRight } from "lucide-react";
+import { Search, Loader2, SlidersHorizontal, TrendingUp, Star, ArrowUpRight, Compass } from "lucide-react";
 import PageHeader from "@/components/common/PageHeader";
 import AnimeCard from "@/components/anime/AnimeCard";
 import SkeletonCard from "@/components/anime/SkeletonCard";
@@ -30,6 +30,7 @@ export default function Browse() {
   const [genre, setGenre] = useState(params.get("genre") || "");
   const [sort, setSort] = useState(params.get("sort") || "popular");
   const [letter, setLetter] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
   const debounceRef = useRef(null);
   const committedQuery = (params.get("q") || "").trim();
   const { items: trendingItems = [] } = useAnimeList({ action: "trending", perPage: 20 });
@@ -138,28 +139,41 @@ export default function Browse() {
           title={committedQuery ? `Results for “${committedQuery}”` : "The anime catalogue"}
           description="Combined anime catalogues with pagination. Keep loading pages to explore more titles from every connected source."
         >
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-col gap-3">
             <form onSubmit={(event) => { event.preventDefault(); commitQuery(input); }}
-              className="flex h-11 items-center gap-2 rounded-full border border-border/70 bg-background/60 px-4">
-              <Search className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              className="flex h-12 w-full min-w-0 items-center gap-3 rounded-full border border-white/10 bg-[#111113]/90 px-4 shadow-[0_8px_28px_rgba(0,0,0,.3)] transition focus-within:border-white/25 sm:h-14 sm:px-5">
+              <Search className="h-4 w-4 shrink-0 text-white/45" aria-hidden="true" />
               <label htmlFor="browse-search" className="sr-only">Search anime</label>
               <input id="browse-search" value={input} onChange={onSearchInput}
-                placeholder="Search anime title…" className="w-48 bg-transparent text-sm outline-none placeholder:text-muted-foreground/80 sm:w-56" />
-              <button type="submit" aria-label="Search" className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition hover:brightness-110">
-                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                placeholder="Search for anime… (e.g., One Piece)" className="min-w-0 flex-1 bg-transparent font-mono text-xs text-white outline-none placeholder:text-white/40 sm:text-sm" />
+              <button type="submit" aria-label="Search" className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/55 transition hover:bg-white/10 hover:text-white">
+                <Search className="h-4 w-4" aria-hidden="true" />
               </button>
             </form>
-            <label className="sr-only" htmlFor="browse-genre">Genre</label>
-            <select id="browse-genre" value={genre} onChange={(event) => applyFilters({ genre: event.target.value })}
-              className="h-11 rounded-full border border-border/70 bg-background/60 px-4 text-sm">
-              <option value="">All genres</option>
-              {GENRES.map((option) => <option key={option} value={option}>{option}</option>)}
-            </select>
-            <label className="sr-only" htmlFor="browse-sort">Sort</label>
-            <select id="browse-sort" value={sort} onChange={(event) => { setLetter(""); applyFilters({ sort: event.target.value }); }}
-              className="h-11 rounded-full border border-border/70 bg-background/60 px-4 text-sm" disabled={Boolean(committedQuery)}>
-              {SORTS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-            </select>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => setShowFilters((value) => !value)} aria-expanded={showFilters}
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/10 bg-[#111113]/85 px-4 text-xs font-medium text-white/75 transition hover:border-white/25 hover:text-white">
+                <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
+              </button>
+              <button type="button" onClick={() => { const pool = items.length ? items : trendingItems; const pick = pool[Math.floor(Math.random() * pool.length)]; if (pick?.id) window.location.href = `/anime/${pick.id}`; }}
+                disabled={!items.length && !trendingItems.length}
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/10 bg-[#111113]/85 px-4 text-xs font-medium text-white/75 transition hover:border-white/25 hover:text-white disabled:opacity-40">
+                <Compass className="h-3.5 w-3.5" /> Random
+              </button>
+              {showFilters && <>
+                <label className="sr-only" htmlFor="browse-genre">Genre</label>
+                <select id="browse-genre" value={genre} onChange={(event) => applyFilters({ genre: event.target.value })}
+                  className="h-10 rounded-full border border-white/10 bg-[#111113] px-4 text-xs text-white/80">
+                  <option value="">All genres</option>
+                  {GENRES.map((option) => <option key={option} value={option}>{option}</option>)}
+                </select>
+                <label className="sr-only" htmlFor="browse-sort">Sort</label>
+                <select id="browse-sort" value={sort} onChange={(event) => { setLetter(""); applyFilters({ sort: event.target.value }); }}
+                  className="h-10 rounded-full border border-white/10 bg-[#111113] px-4 text-xs text-white/80" disabled={Boolean(committedQuery)}>
+                  {SORTS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+                </select>
+              </>}
+            </div>
           </div>
         </PageHeader>
 
