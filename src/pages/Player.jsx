@@ -514,6 +514,7 @@ export default function Player() {
                 <div className="max-h-[min(68vh,680px)] space-y-1 overflow-y-auto p-2 [scrollbar-width:thin] [scrollbar-color:#454545_transparent]">
                   {Array.from({ length: 24 }, (_, index) => index + 1).map((value) => {
                     const active = episode === value;
+                    const thumb = epBanners[String(value)] || posterPath;
                     return (
                       <button key={value} type="button" aria-pressed={active} onClick={() => updateEpisode(season, value)} className={"group flex w-full items-center gap-3 rounded-lg border p-2 text-left transition " + (active ? "border-red-500/60 bg-red-950/45 shadow-[inset_0_0_24px_rgba(220,38,38,.08)]" : "border-transparent bg-white/[.02] hover:border-white/10 hover:bg-white/[.055]")}>
   <span className="relative h-[76px] w-[62px] shrink-0 overflow-hidden rounded-md border border-white/10 bg-black">
