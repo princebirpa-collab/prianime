@@ -16,7 +16,7 @@ const KEY_ON = "z-anime-ambient-enabled";
 const KEY_COVERAGE = "z-anime-ambient-coverage";
 const EVENT = "z-anime-ambient-change";
 const DEFAULTS = { enabled: true, coverage: 50 };
-const DEFAULT_FALLBACK = "#7c3aed";
+const DEFAULT_FALLBACK = "#D0A839";
 
 export interface AmbientPrefs {
   enabled: boolean;
@@ -163,7 +163,13 @@ function glowify([r, g, b]: Rgb): Rgb {
   return [clamp255(r * gain), clamp255(g * gain), clamp255(b * gain)];
 }
 
-const posterCache = new Map<string, string>();
+
+function parseRgbCss(color: string): Rgb {
+ const m=color.match(/rgb\(\s*(\d+)\s*[ ,]\s*(\d+)\s*[ ,]\s*(\d+)/i); if(m)return [Number(m[1]),Number(m[2]),Number(m[3])];
+ const h=color.trim().replace(/^#/,""); if(/^[0-9a-f]{6}$/i.test(h))return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; return [208,168,57];
+}
+function zoneColors(raw: Rgb): Record<string,string> { const base=glowify(raw); const mix=(target:Rgb,t:number)=>rgbToCss(glowify(mixRgb(base,target,t))); return {avg:rgbToCss(base),left:mix([196,145,48],.35),right:mix([224,180,75],.35),top:mix([255,224,160],.42),bottom:mix([105,86,48],.35)}; }
+\nconst posterCache = new Map<string, string>();
 
 /** Average colour of a poster/still. Resolves null on CORS or load failure. */
 function samplePosterGlow(url: string, isCancelled: () => boolean): Promise<string | null> {
@@ -217,18 +223,15 @@ function samplePosterGlow(url: string, isCancelled: () => boolean): Promise<stri
 }
 
 const CSS = `
-.zamb{position:relative;isolation:isolate;z-index:0;--zamb-color:${DEFAULT_FALLBACK};--zamb-spread:22.5%;--zamb-blur:62px;--zamb-opacity:0.62}
-.zamb-halo{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity 600ms ease;transform:translateZ(0);will-change:opacity,transform}
-.zamb[data-zamb-ready="true"] .zamb-halo{opacity:1}
-.zamb[data-zamb-mode="fallback"][data-zamb-ready="true"] .zamb-halo{animation:zamb-breathe 6s ease-in-out infinite}
-.zamb-glow{position:absolute;background:var(--zamb-color);pointer-events:none;transition:background-color 450ms linear;transform:translateZ(0)}
-.zamb-glow--outer{inset:calc(-1 * var(--zamb-spread));border-radius:2.75rem;filter:blur(var(--zamb-blur)) saturate(1.35);opacity:var(--zamb-opacity)}
-.zamb-glow--inner{inset:calc(-0.28 * var(--zamb-spread));border-radius:1.75rem;filter:blur(calc(var(--zamb-blur) * 0.34)) saturate(1.55);opacity:calc(var(--zamb-opacity) * 0.6)}
-.zamb[data-zamb-mode="video"] .zamb-glow--inner{opacity:calc(var(--zamb-opacity) * 0.8)}
-.zamb-content{position:relative;z-index:1;height:100%}
-@keyframes zamb-breathe{0%,100%{opacity:1;transform:translateZ(0) scale(0.985)}50%{opacity:0.84;transform:translateZ(0) scale(1.02)}}
-@media (max-width:640px){.zamb{--zamb-opacity:0.42}}
-@media (prefers-reduced-motion:reduce){.zamb-halo,.zamb-glow{animation:none !important;transition:none !important}.zamb[data-zamb-mode="fallback"] .zamb-halo{opacity:1;transform:none}}
+.zamb{position:relative;isolation:isolate;z-index:0;--zamb-color:#D0A839;--zamb-a:#D0A839;--zamb-l:#C49130;--zamb-r:#E0B44B;--zamb-t:#FFE0A0;--zamb-b:#695630;--zamb-spread:22.5%;--zamb-blur:62px;--zamb-opacity:.62}
+.zamb-halo{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity 600ms ease;transform:translateZ(0);will-change:opacity}
+.zamb[data-zamb-ready="true"] .zamb-halo{opacity:1}.zamb[data-zamb-mode="fallback"][data-zamb-ready="true"] .zamb-halo{animation:zamb-breathe 6s ease-in-out infinite}
+.zamb-core{position:absolute;inset:calc(-1 * var(--zamb-spread));border-radius:2.5rem;background:var(--zamb-a);filter:blur(var(--zamb-blur)) saturate(1.2);opacity:var(--zamb-opacity);transition:background-color 140ms linear;transform:translateZ(0)}
+.zamb-edge{position:absolute;border-radius:999px;filter:blur(calc(var(--zamb-blur) * .78)) saturate(1.25);opacity:calc(var(--zamb-opacity) * 1.05);transition:background-color 140ms linear;transform:translateZ(0)}
+.zamb-edge--l{top:4%;bottom:4%;left:calc(-.82 * var(--zamb-spread));width:calc(.9 * var(--zamb-spread));background:var(--zamb-l)}.zamb-edge--r{top:4%;bottom:4%;right:calc(-.82 * var(--zamb-spread));width:calc(.9 * var(--zamb-spread));background:var(--zamb-r)}
+.zamb-edge--t{left:4%;right:4%;top:calc(-.82 * var(--zamb-spread));height:calc(.9 * var(--zamb-spread));background:var(--zamb-t)}.zamb-edge--b{left:4%;right:4%;bottom:calc(-.82 * var(--zamb-spread));height:calc(.9 * var(--zamb-spread));background:var(--zamb-b)}
+.zamb-content{position:relative;z-index:1;height:100%}@keyframes zamb-breathe{0%,100%{transform:translateZ(0) scale(.985)}50%{transform:translateZ(0) scale(1.02)}}
+@media(max-width:640px){.zamb{--zamb-opacity:.45}}@media(prefers-reduced-motion:reduce){.zamb-halo{animation:none!important;transition:none!important}}
 `;
 
 export interface AmbientGlowProps {
