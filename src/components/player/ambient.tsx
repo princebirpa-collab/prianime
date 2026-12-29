@@ -94,7 +94,10 @@ export function AmbientGlow({
   children, videoRef, posterUrl, fallbackColor, allowedMessageOrigins, className = "", style, disabled = false,
 }: {
   children: ReactNode;
-  videoRef?: RefObject<HTMLVideoElement | null>;\n  posterUrl?: string;\n  fallbackColor?: string;\n  allowedMessageOrigins?: string[];
+  videoRef?: RefObject<HTMLVideoElement | null>;
+  posterUrl?: string;
+  fallbackColor?: string;
+  allowedMessageOrigins?: string[];
   className?: string;
   style?: CSSProperties;
   disabled?: boolean;
