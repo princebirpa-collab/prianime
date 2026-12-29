@@ -633,3 +633,38 @@ body::before,body::after,.pri-home-ambient,.pri-home-reborn .pri-home-ambient,.p
 .pri-home-section-intro,.pri-simple-home .pri-home-airing-simple{border-color:#202020!important;}
 footer{background:#030303!important;border-color:#202020!important;}
 button,a,[role=button]{transition:background-color .18s ease,border-color .18s ease,color .18s ease;}
+
+
+/* Player ambient light: soft sampled-colour halo behind the video frame. */
+.watch-ambient-light {
+  position: relative;
+  isolation: isolate;
+  z-index: 0;
+  overflow: visible;
+  --ambient-color: #342b52;
+  --ambient-spread: 22.5%;
+  --ambient-blur: 62px;
+}
+.watch-ambient-glow {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: calc(var(--ambient-spread) * -1);
+  border-radius: 12px;
+  background: var(--ambient-color);
+  filter: blur(var(--ambient-blur));
+  opacity: 0;
+  transform: scale(.96);
+  transition: opacity 300ms ease, transform 300ms ease, background-color 250ms ease;
+}
+.watch-ambient-light[data-ambient-active="true"] .watch-ambient-glow {
+  opacity: .72;
+  transform: scale(1);
+}
+.watch-ambient-content {
+  position: relative;
+  z-index: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .watch-ambient-glow { transition: none; }
+}
