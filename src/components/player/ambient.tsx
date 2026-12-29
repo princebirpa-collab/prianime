@@ -337,7 +337,7 @@ export function AmbientGlow({
       const key = `${mode}|${color}`;
       if (key !== lastApplied) {
         lastApplied = key;
-        wrap.style.setProperty("--zamb-color", color);
+        const zones = zoneColors(parseRgbCss(color));\n        wrap.style.setProperty("--zamb-color", zones.avg);\n        wrap.style.setProperty("--zamb-a", zones.avg);\n        wrap.style.setProperty("--zamb-l", zones.left);\n        wrap.style.setProperty("--zamb-r", zones.right);\n        wrap.style.setProperty("--zamb-t", zones.top);\n        wrap.style.setProperty("--zamb-b", zones.bottom);
         wrap.dataset.zambMode = mode;
       }
       if (wrap.dataset.zambReady !== "true") wrap.dataset.zambReady = "true";
