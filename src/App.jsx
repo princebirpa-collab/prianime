@@ -11,7 +11,7 @@ import { ThemeProvider } from '@/lib/theme';
 import Layout from '@/components/layout/Layout';
 import IntroOverlay from '@/components/IntroOverlay';
 import SeasonalSnowfall from '@/components/SeasonalSnowfall';
-import SmokeCursor from '@/components/SmokeCursor';
+import GlobalFluidCursor from '@/components/fluid-cursor-kit/GlobalFluidCursor';
 import { installPriSmartExperience } from '@/lib/priSmart';
 import PrivateGate from '@/components/PrivateGate';
 import PrivateIntro from '@/components/PrivateIntro';
@@ -62,5 +62,5 @@ const AuthenticatedApp = () => {
   return <Suspense fallback={<div role="status" className="grid min-h-[50vh] place-items-center text-sm text-muted-foreground">Loading PRI-ANIME…</div>}><Routes><Route element={<Layout />}>
     <Route path="/" element={<Home />} /><Route path="/shop" element={<Shop />} /><Route path="/music" element={<MusicHub />} /><Route path="/games" element={<GameHub />} /><Route path="/browse" element={<Browse />} /><Route path="/shows" element={<MediaCatalogue kind="tv" />} /><Route path="/releases" element={<ReleaseCalendar />} /><Route path="/community" element={<StreamCommunity />} /><Route path="/media/:kind/:id" element={<MediaDetail />} /><Route path="/movies" element={<MediaCatalogue kind="movie" />} /><Route path="/category/:slug" element={<Category />} /><Route path="/anime/:id" element={<AnimeDetail />} /><Route path="/anilist-player/:id" element={<AniListPlayer />} /><Route path="/megaplay-server/:episodeId/:language?" element={<MegaPlayServerPage />} /><Route path="/reels" element={<Reels />} /><Route path="/watch" element={<Videos />} /><Route path="/watch/:id" element={<Watch />} /><Route path="/about-owner" element={<AboutOwner />} /><Route path="/library" element={<Library />} /><Route path="/settings" element={<Settings />} /><Route path="/admin" element={<Admin />} /><Route path="/policy" element={<Policy />} /><Route path="/missions" element={<Missions />} /><Route path="/arena" element={<Arena />} /><Route path="/watch-party" element={<WatchParty />} /><Route path="/manhwa" element={<Manhwa />} /></Route><Route path="*" element={<PageNotFound />} /></Routes></Suspense>;
 };
-function App() { useEffect(() => installPriSmartExperience(), []); return <AmbientPrefsProvider><ThemeProvider><SeasonalSnowfall /><Router><ScrollToTop /><PrivateGate><IntroOverlay /><AuthProvider><QueryClientProvider client={queryClientInstance}><AuthenticatedApp /></QueryClientProvider></AuthProvider></PrivateGate></Router><SmokeCursor /><Toaster /></ThemeProvider></AmbientPrefsProvider>; }
+function App() { useEffect(() => installPriSmartExperience(), []); return <AmbientPrefsProvider><ThemeProvider><SeasonalSnowfall /><Router><ScrollToTop /><PrivateGate><IntroOverlay /><AuthProvider><QueryClientProvider client={queryClientInstance}><AuthenticatedApp /></QueryClientProvider></AuthProvider></PrivateGate></Router><GlobalFluidCursor /><Toaster /></ThemeProvider></AmbientPrefsProvider>; }
 export default App
