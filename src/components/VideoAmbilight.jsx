@@ -38,7 +38,7 @@ function glowStyle(side, color) {
   };
 }
 
-export default function VideoAmbilight({ shellRef, frameRef }) {
+export default function VideoAmbilight({ shellRef, frameRef, externalActive = false }) {
   const canvasRef = useRef(null);
   const [colors, setColors] = useState(EMPTY);
   const [active, setActive] = useState(false);
@@ -98,9 +98,9 @@ export default function VideoAmbilight({ shellRef, frameRef }) {
 
   return (
     <div className="pointer-events-none absolute inset-0 z-0 overflow-visible" aria-hidden="true"
-      data-pri-ambilight={active ? "scene-colors" : "waiting-for-readable-video"}>
+      data-pri-ambilight={active ? "scene-colors" : externalActive ? "external-player-gold-fallback" : "waiting-for-readable-video"}>
       <canvas ref={canvasRef} className="hidden" />
-      {active && SIDES.map((side) => <div key={side} style={glowStyle(side, colors[side])} />)}
+      {(active || externalActive) && SIDES.map((side) => <div key={side} style={glowStyle(side, active ? colors[side] : "#D0A839")} />)}
     </div>
   );
 }
