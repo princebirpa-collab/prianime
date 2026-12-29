@@ -440,8 +440,8 @@ export function AmbientGlow({
       <style>{CSS}</style>
       <div ref={wrapRef} className={`zamb ${className}`.trim()} style={style}>
         <div className="zamb-halo" aria-hidden="true">
-          <div className="zamb-glow zamb-glow--outer" />
-          <div className="zamb-glow zamb-glow--inner" />
+          <div className="zamb-core" /><div className="zamb-edge zamb-edge--l" /><div className="zamb-edge zamb-edge--r" /><div className="zamb-edge zamb-edge--t" /><div className="zamb-edge zamb-edge--b" />
+          
         </div>
         <div className="zamb-content">{children}</div>
       </div>
