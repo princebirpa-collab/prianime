@@ -79,7 +79,8 @@
     "vaul": "^1.1.2",
     "zod": "^3.24.2",
     "stream-chat": "^9.0.0",
-    "stream-chat-react": "^14.17.0"
+    "stream-chat-react": "^14.17.0",
+    "webgl-fluid-enhanced": "^0.3.4"
   },
   "devDependencies": {
     "@eslint/js": "^9.19.0",
