@@ -6,6 +6,7 @@ import { useTheme } from "@/lib/theme";
 import { usePref, LANGUAGES } from "@/lib/prefs";
 import LibraryPage from "@/pages/Library";
 import ProfileEffects from "@/components/profile/ProfileEffects";
+import CursorSettingsPanel from "@/components/fluid-cursor-kit/CursorSettingsPanel";
 
 
 const AVATAR_STYLES = [
@@ -265,7 +266,7 @@ export default function Settings() {
             </div>
           </div>
         </section>
-        <ProfileEffects />
+        <section className="rounded-2xl border border-primary/25 bg-card/40 p-5 lg:col-span-2">\n          <p className="text-[10px] uppercase tracking-[.24em] text-primary">Cursor customization</p>\n          <h2 className="mt-1 font-display text-xl">Fluid Cursor Effects</h2>\n          <p className="mt-2 mb-4 text-xs text-muted-foreground">Customize the desktop WebGL cursor trail. Settings save in this browser.</p>\n          <div className="max-w-md"><CursorSettingsPanel compact /></div>\n        </section>\n        <ProfileEffects />
         <section className="rounded-2xl border border-border/60 bg-card/40 p-5 lg:col-span-2">
           <h2 className="font-display text-xl">Playback & privacy</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
