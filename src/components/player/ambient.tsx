@@ -168,8 +168,18 @@ function parseRgbCss(color: string): Rgb {
  const m=color.match(/rgb\(\s*(\d+)\s*[ ,]\s*(\d+)\s*[ ,]\s*(\d+)/i); if(m)return [Number(m[1]),Number(m[2]),Number(m[3])];
  const h=color.trim().replace(/^#/,""); if(/^[0-9a-f]{6}$/i.test(h))return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; return [208,168,57];
 }
+function mixRgb(a: Rgb, b: Rgb, t: number): Rgb {
+  const amount = Math.max(0, Math.min(1, t));
+  return [
+    a[0] + (b[0] - a[0]) * amount,
+    a[1] + (b[1] - a[1]) * amount,
+    a[2] + (b[2] - a[2]) * amount,
+  ];
+}
+
 function zoneColors(raw: Rgb): Record<string,string> { const base=glowify(raw); const mix=(target:Rgb,t:number)=>rgbToCss(glowify(mixRgb(base,target,t))); return {avg:rgbToCss(base),left:mix([196,145,48],.35),right:mix([224,180,75],.35),top:mix([255,224,160],.42),bottom:mix([105,86,48],.35)}; }
-\nconst posterCache = new Map<string, string>();
+
+const posterCache = new Map<string, string>();
 
 /** Average colour of a poster/still. Resolves null on CORS or load failure. */
 function samplePosterGlow(url: string, isCancelled: () => boolean): Promise<string | null> {
@@ -337,7 +347,13 @@ export function AmbientGlow({
       const key = `${mode}|${color}`;
       if (key !== lastApplied) {
         lastApplied = key;
-        const zones = zoneColors(parseRgbCss(color));\n        wrap.style.setProperty("--zamb-color", zones.avg);\n        wrap.style.setProperty("--zamb-a", zones.avg);\n        wrap.style.setProperty("--zamb-l", zones.left);\n        wrap.style.setProperty("--zamb-r", zones.right);\n        wrap.style.setProperty("--zamb-t", zones.top);\n        wrap.style.setProperty("--zamb-b", zones.bottom);
+        const zones = zoneColors(parseRgbCss(color));
+        wrap.style.setProperty("--zamb-color", zones.avg);
+        wrap.style.setProperty("--zamb-a", zones.avg);
+        wrap.style.setProperty("--zamb-l", zones.left);
+        wrap.style.setProperty("--zamb-r", zones.right);
+        wrap.style.setProperty("--zamb-t", zones.top);
+        wrap.style.setProperty("--zamb-b", zones.bottom);
         wrap.dataset.zambMode = mode;
       }
       if (wrap.dataset.zambReady !== "true") wrap.dataset.zambReady = "true";
