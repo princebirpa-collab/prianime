@@ -91,17 +91,17 @@ const reducedMotion = () => typeof window !== "undefined" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function AmbientGlow({
-  children, videoRef, className = "", style, disabled = false,
+  children, videoRef, posterUrl, fallbackColor, allowedMessageOrigins, className = "", style, disabled = false,
 }: {
   children: ReactNode;
-  videoRef?: RefObject<HTMLVideoElement | null>;
+  videoRef?: RefObject<HTMLVideoElement | null>;\n  posterUrl?: string;\n  fallbackColor?: string;\n  allowedMessageOrigins?: string[];
   className?: string;
   style?: CSSProperties;
   disabled?: boolean;
 }) {
   const { enabled, coverage, hydrated } = useAmbientPrefs();
   const wrapRef = useRef<HTMLDivElement>(null);
-  const active = hydrated && enabled && !disabled;
+  const active = hydrated && enabled && !disabled;\n  const [posterColor, setPosterColor] = useState<string | null>(fallbackColor || null);\n  const posterColorRef = useRef<string | null>(fallbackColor || null);\n  const remoteColorRef = useRef<{ color: string; at: number } | null>(null);\n  useEffect(() => { posterColorRef.current = posterColor; }, [posterColor]);\n  useEffect(() => {\n    let cancelled = false;\n    setPosterColor(fallbackColor || null); posterColorRef.current = fallbackColor || null;\n    if (posterUrl) {\n      const img = new Image(); img.crossOrigin = "anonymous"; img.decoding = "async";\n      img.onload = () => { if (cancelled) return; try { const c = document.createElement("canvas"); c.width = 32; c.height = 32; const x = c.getContext("2d", { willReadFrequently: true }); if (!x) return; x.drawImage(img, 0, 0, 32, 32); const data = x.getImageData(0, 0, 32, 32).data; let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < data.length; i += 4) { if (data[i + 3] < 16) continue; r += data[i]; g += data[i + 1]; b += data[i + 2]; n++; } if (n) { const color = `rgb(${Math.round(r/n)} ${Math.round(g/n)} ${Math.round(b/n)})`; setPosterColor(color); posterColorRef.current = color; } } catch {} }; img.onerror = () => {}; img.src = posterUrl;\n    }\n    return () => { cancelled = true; };\n  }, [posterUrl, fallbackColor]);\n  const originsKey = (allowedMessageOrigins || []).join("|");\n  useEffect(() => { const allowed = originsKey ? originsKey.split("|") : []; const onMessage = (e: MessageEvent) => { if (e.origin !== window.location.origin && !allowed.includes(e.origin)) return; const d = e.data; if (!d || d.type !== "z-ambient-color") return; const { r, g, b } = d; if (![r, g, b].every((v) => typeof v === "number" && Number.isFinite(v))) return; remoteColorRef.current = { color: `rgb(${Math.max(0,Math.min(255,r))} ${Math.max(0,Math.min(255,g))} ${Math.max(0,Math.min(255,b))})`, at: Date.now() }; }; window.addEventListener("message", onMessage); return () => window.removeEventListener("message", onMessage); }, [originsKey]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -125,7 +125,7 @@ export function AmbientGlow({
     let lastVideo: HTMLVideoElement | null = null;
     let lastSrc = "";
     let prev: [number, number, number] | null = null;
-    const tick = () => {
+    const apply = (color: string, mode: string) => { wrap.style.setProperty("--ambient-color", color); wrap.dataset.ambientMode = mode; wrap.dataset.ambientActive = "true"; };\n    const applyFallback = () => { const color = posterColorRef.current; if (!color) return false; apply(color, "poster"); return true; };\n    const tick = () => {
       if (cancelled) return;
       if (document.visibilityState !== "visible" || reducedMotion()) { hide(); return; }
       const video = videoRef?.current ?? wrap.querySelector("video");
