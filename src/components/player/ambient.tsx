@@ -2,7 +2,6 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -17,6 +16,7 @@ const KEY_ON = "z-anime-ambient-enabled";
 const KEY_COVERAGE = "z-anime-ambient-coverage";
 const EVENT = "z-anime-ambient-change";
 const DEFAULTS = { enabled: true, coverage: 50 };
+const DEFAULT_FALLBACK = "#7c3aed";
 
 export interface AmbientPrefs {
   enabled: boolean;
@@ -50,6 +50,18 @@ function readPrefs(): AmbientPrefs {
   }
 }
 
+function savePrefs(next: AmbientPrefs): AmbientPrefs {
+  const clean = { enabled: !!next.enabled, coverage: clampCoverage(next.coverage) };
+  try {
+    window.localStorage.setItem(KEY_ON, String(clean.enabled));
+    window.localStorage.setItem(KEY_COVERAGE, String(clean.coverage));
+  } catch {
+    /* private mode */
+  }
+  window.dispatchEvent(new Event(EVENT));
+  return clean;
+}
+
 export function AmbientPrefsProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState<AmbientPrefs>(DEFAULTS);
   const [hydrated, setHydrated] = useState(false);
@@ -60,9 +72,8 @@ export function AmbientPrefsProvider({ children }: { children: ReactNode }) {
       setHydrated(true);
     };
     sync();
-
     const onStorage = (e: StorageEvent) => {
-      if (e.key === KEY_ON || e.key === KEY_COVERAGE) sync();
+      if (e.key === null || e.key === KEY_ON || e.key === KEY_COVERAGE) sync();
     };
     window.addEventListener("storage", onStorage);
     window.addEventListener(EVENT, sync);
@@ -72,27 +83,14 @@ export function AmbientPrefsProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const commit = useCallback((next: { enabled: boolean; coverage: number }) => {
-    const clean = { enabled: !!next.enabled, coverage: clampCoverage(next.coverage) };
-    setPrefs(clean);
-    setHydrated(true);
-    try {
-      window.localStorage.setItem(KEY_ON, String(clean.enabled));
-      window.localStorage.setItem(KEY_COVERAGE, String(clean.coverage));
-    } catch {
-      /* private mode */
-    }
-    window.dispatchEvent(new Event(EVENT));
-  }, []);
-
   const value = useMemo<AmbientContextValue>(
     () => ({
       ...prefs,
       hydrated,
-      setEnabled: (enabled) => commit({ ...prefs, enabled }),
-      setCoverage: (coverage) => commit({ ...prefs, coverage }),
+      setEnabled: (enabled) => setPrefs((p) => savePrefs({ ...p, enabled })),
+      setCoverage: (coverage) => setPrefs((p) => savePrefs({ ...p, coverage })),
     }),
-    [prefs, hydrated, commit],
+    [prefs, hydrated],
   );
 
   return <AmbientContext.Provider value={value}>{children}</AmbientContext.Provider>;
@@ -100,13 +98,42 @@ export function AmbientPrefsProvider({ children }: { children: ReactNode }) {
 
 export function useAmbientPrefs(): AmbientContextValue {
   const ctx = useContext(AmbientContext);
-  if (!ctx) throw new Error("useAmbientPrefs must be used inside <AmbientPrefsProvider>");
-  return ctx;
+  const [prefs, setPrefs] = useState<AmbientPrefs>(DEFAULTS);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    if (ctx) return undefined;
+    const sync = () => {
+      setPrefs(readPrefs());
+      setHydrated(true);
+    };
+    sync();
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === KEY_ON || e.key === KEY_COVERAGE) sync();
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener(EVENT, sync);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(EVENT, sync);
+    };
+  }, [ctx]);
+
+  return useMemo<AmbientContextValue>(() => {
+    if (ctx) return ctx;
+    return {
+      ...prefs,
+      hydrated,
+      setEnabled: (enabled) => setPrefs((p) => savePrefs({ ...p, enabled })),
+      setCoverage: (coverage) => setPrefs((p) => savePrefs({ ...p, coverage })),
+    };
+  }, [ctx, prefs, hydrated]);
 }
 
-const SAMPLE_W = 96;
-const SAMPLE_H = 54;
-const INTERVAL_MS = 100;
+const SAMPLE_W = 64;
+const SAMPLE_H = 36;
+const INTERVAL_MS = 80;
+const REMOTE_TTL_MS = 2500;
 
 type Rgb = [number, number, number];
 
@@ -114,12 +141,34 @@ const clamp255 = (v: number): number => Math.max(0, Math.min(255, v));
 const rgbToCss = ([r, g, b]: Rgb): string =>
   `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)})`;
 
-const reducedMotion = (): boolean =>
-  typeof window !== "undefined" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function cssColor(input: string | undefined): string {
+  return input && input.trim() ? input.trim() : DEFAULT_FALLBACK;
+}
 
-/** Average colour of a poster / episode still. Resolves null on CORS or load failure. */
-function samplePosterColor(url: string, isCancelled: () => boolean): Promise<string | null> {
+/** Brightness floor + saturation boost so the halo always looks vivid. */
+function glowify([r, g, b]: Rgb): Rgb {
+  const max = Math.max(r, g, b);
+  if (max < 104) {
+    const k = 104 / Math.max(1, max);
+    r *= k;
+    g *= k;
+    b *= k;
+  }
+  const mean = (r + g + b) / 3;
+  const sat = 1.28;
+  r = mean + (r - mean) * sat;
+  g = mean + (g - mean) * sat;
+  b = mean + (b - mean) * sat;
+  const gain = 1.1;
+  return [clamp255(r * gain), clamp255(g * gain), clamp255(b * gain)];
+}
+
+const posterCache = new Map<string, string>();
+
+/** Average colour of a poster/still. Resolves null on CORS or load failure. */
+function samplePosterGlow(url: string, isCancelled: () => boolean): Promise<string | null> {
+  const cached = posterCache.get(url);
+  if (cached) return Promise.resolve(cached);
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
@@ -151,7 +200,13 @@ function samplePosterColor(url: string, isCancelled: () => boolean): Promise<str
           b += data[i + 2];
           n += 1;
         }
-        resolve(n ? rgbToCss([r / n, g / n, b / n]) : null);
+        if (!n) {
+          resolve(null);
+          return;
+        }
+        const color = rgbToCss(glowify([r / n, g / n, b / n]));
+        posterCache.set(url, color);
+        resolve(color);
       } catch {
         resolve(null);
       }
@@ -160,6 +215,21 @@ function samplePosterColor(url: string, isCancelled: () => boolean): Promise<str
     img.src = url;
   });
 }
+
+const CSS = `
+.zamb{position:relative;isolation:isolate;z-index:0;--zamb-color:${DEFAULT_FALLBACK};--zamb-spread:22.5%;--zamb-blur:62px;--zamb-opacity:0.62}
+.zamb-halo{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity 600ms ease;transform:translateZ(0);will-change:opacity,transform}
+.zamb[data-zamb-ready="true"] .zamb-halo{opacity:1}
+.zamb[data-zamb-mode="fallback"][data-zamb-ready="true"] .zamb-halo{animation:zamb-breathe 6s ease-in-out infinite}
+.zamb-glow{position:absolute;background:var(--zamb-color);pointer-events:none;transition:background-color 450ms linear;transform:translateZ(0)}
+.zamb-glow--outer{inset:calc(-1 * var(--zamb-spread));border-radius:2.75rem;filter:blur(var(--zamb-blur)) saturate(1.35);opacity:var(--zamb-opacity)}
+.zamb-glow--inner{inset:calc(-0.28 * var(--zamb-spread));border-radius:1.75rem;filter:blur(calc(var(--zamb-blur) * 0.34)) saturate(1.55);opacity:calc(var(--zamb-opacity) * 0.6)}
+.zamb[data-zamb-mode="video"] .zamb-glow--inner{opacity:calc(var(--zamb-opacity) * 0.8)}
+.zamb-content{position:relative;z-index:1;height:100%}
+@keyframes zamb-breathe{0%,100%{opacity:1;transform:translateZ(0) scale(0.985)}50%{opacity:0.84;transform:translateZ(0) scale(1.02)}}
+@media (max-width:640px){.zamb{--zamb-opacity:0.42}}
+@media (prefers-reduced-motion:reduce){.zamb-halo,.zamb-glow{animation:none !important;transition:none !important}.zamb[data-zamb-mode="fallback"] .zamb-halo{opacity:1;transform:none}}
+`;
 
 export interface AmbientGlowProps {
   children?: ReactNode;
@@ -176,7 +246,7 @@ export function AmbientGlow({
   children,
   videoRef,
   posterUrl,
-  fallbackColor,
+  fallbackColor = DEFAULT_FALLBACK,
   allowedMessageOrigins,
   className = "",
   style,
@@ -186,29 +256,28 @@ export function AmbientGlow({
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const active = hydrated && enabled && !disabled;
 
-  const [posterColor, setPosterColor] = useState<string | null>(fallbackColor ?? null);
-  const posterColorRef = useRef<string | null>(fallbackColor ?? null);
+  const fallbackCss = useMemo(() => cssColor(fallbackColor), [fallbackColor]);
+  const [posterColor, setPosterColor] = useState<string | null>(fallbackCss);
+  const posterColorRef = useRef<string | null>(fallbackCss);
   const remoteColorRef = useRef<{ color: string; at: number } | null>(null);
 
   useEffect(() => {
     posterColorRef.current = posterColor;
   }, [posterColor]);
 
-  // spread + blur from coverage
   useEffect(() => {
     const wrap = wrapRef.current;
     if (!wrap) return;
-    wrap.style.setProperty("--ambient-spread", `${ambientSpread(coverage).toFixed(2)}%`);
-    wrap.style.setProperty("--ambient-blur", `${ambientBlur(coverage).toFixed(2)}px`);
+    wrap.style.setProperty("--zamb-spread", `${ambientSpread(coverage).toFixed(2)}%`);
+    wrap.style.setProperty("--zamb-blur", `${ambientBlur(coverage).toFixed(2)}px`);
   }, [coverage]);
 
-  // Title / episode-based fallback colour
   useEffect(() => {
     let cancelled = false;
-    setPosterColor(fallbackColor ?? null);
-    posterColorRef.current = fallbackColor ?? null;
+    setPosterColor(fallbackCss);
+    posterColorRef.current = fallbackCss;
     if (posterUrl) {
-      samplePosterColor(posterUrl, () => cancelled).then((c) => {
+      samplePosterGlow(posterUrl, () => cancelled).then((c) => {
         if (cancelled || !c) return;
         setPosterColor(c);
         posterColorRef.current = c;
@@ -217,9 +286,8 @@ export function AmbientGlow({
     return () => {
       cancelled = true;
     };
-  }, [posterUrl, fallbackColor]);
+  }, [posterUrl, fallbackCss]);
 
-  // Real-time colour from an iframe we control (postMessage bridge)
   const originsKey = (allowedMessageOrigins ?? []).join("|");
   useEffect(() => {
     const allowed = originsKey ? originsKey.split("|") : [];
@@ -239,15 +307,11 @@ export function AmbientGlow({
     return () => window.removeEventListener("message", onMessage);
   }, [originsKey]);
 
-  // Sampling loop
   useEffect(() => {
     const wrap = wrapRef.current;
     if (!wrap) return;
-    const hide = () => {
-      wrap.dataset.ambientActive = "false";
-    };
     if (!active) {
-      hide();
+      wrap.dataset.zambReady = "false";
       return;
     }
 
@@ -256,7 +320,7 @@ export function AmbientGlow({
     canvas.height = SAMPLE_H;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) {
-      hide();
+      wrap.dataset.zambReady = "false";
       return;
     }
 
@@ -266,41 +330,34 @@ export function AmbientGlow({
     let prev: Rgb | null = null;
     let lastApplied = "";
 
-    const apply = (color: string, mode: "video" | "poster") => {
+    const apply = (color: string, mode: "video" | "fallback") => {
       const key = `${mode}|${color}`;
-      if (key === lastApplied && wrap.dataset.ambientActive === "true") return;
-      lastApplied = key;
-      wrap.style.setProperty("--ambient-color", color);
-      wrap.dataset.ambientMode = mode;
-      wrap.dataset.ambientActive = "true";
+      if (key !== lastApplied) {
+        lastApplied = key;
+        wrap.style.setProperty("--zamb-color", color);
+        wrap.dataset.zambMode = mode;
+      }
+      if (wrap.dataset.zambReady !== "true") wrap.dataset.zambReady = "true";
     };
 
-    const applyFallback = (): boolean => {
-      const pc = posterColorRef.current;
-      if (!pc) return false;
-      apply(pc, "poster");
-      return true;
+    const applyFallback = () => {
+      apply(posterColorRef.current || fallbackCss, "fallback");
     };
 
     const tick = () => {
       if (cancelled) return;
-      if (document.visibilityState !== "visible" || reducedMotion()) {
-        hide();
-        return;
-      }
+      if (document.visibilityState !== "visible") return;
 
-      // 1) real-time colour sent by an iframe we control
       const remote = remoteColorRef.current;
-      if (remote && Date.now() - remote.at < 2000) {
+      if (remote && Date.now() - remote.at < REMOTE_TTL_MS) {
         apply(remote.color, "video");
         return;
       }
 
-      // 2) no native <video> inside = iframe player -> title-based glow
       const video: HTMLVideoElement | null =
         videoRef?.current ?? wrap.querySelector<HTMLVideoElement>("video");
       if (!video) {
-        if (!applyFallback()) hide();
+        applyFallback();
         return;
       }
 
@@ -316,35 +373,54 @@ export function AmbientGlow({
       }
 
       if (video.paused || video.ended || video.readyState < 2 || video.videoWidth === 0) {
-        hide();
+        prev = null;
+        applyFallback();
         return;
       }
 
       try {
-        ctx.drawImage(video, 0, 0, SAMPLE_W, SAMPLE_H);
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        ctx.drawImage(video, vw * 0.04, vh * 0.04, vw * 0.92, vh * 0.92, 0, 0, SAMPLE_W, SAMPLE_H);
         const { data } = ctx.getImageData(0, 0, SAMPLE_W, SAMPLE_H);
         let r = 0;
         let g = 0;
         let b = 0;
+        let n = 0;
+        let dr = 0;
+        let dg = 0;
+        let db = 0;
+        let dn = 0;
         for (let i = 0; i < data.length; i += 4) {
-          r += data[i];
-          g += data[i + 1];
-          b += data[i + 2];
+          const pr = data[i];
+          const pg = data[i + 1];
+          const pb = data[i + 2];
+          dr += pr;
+          dg += pg;
+          db += pb;
+          dn += 1;
+          if (pr + pg + pb < 54) continue;
+          r += pr;
+          g += pg;
+          b += pb;
+          n += 1;
         }
-        const count = data.length / 4;
-        const target: Rgb = [r / count, g / count, b / count];
+        const useBright = n >= dn * 0.25;
+        const raw: Rgb = useBright
+          ? [r / n, g / n, b / n]
+          : [dr / Math.max(1, dn), dg / Math.max(1, dn), db / Math.max(1, dn)];
+        const target = glowify(raw);
         const mixed: Rgb = prev
           ? [
-              prev[0] + (target[0] - prev[0]) * 0.4,
-              prev[1] + (target[1] - prev[1]) * 0.4,
-              prev[2] + (target[2] - prev[2]) * 0.4,
+              prev[0] + (target[0] - prev[0]) * 0.35,
+              prev[1] + (target[1] - prev[1]) * 0.35,
+              prev[2] + (target[2] - prev[2]) * 0.35,
             ]
           : target;
         prev = mixed;
         apply(rgbToCss(mixed), "video");
       } catch {
-        // 3) native video exists but is CORS-tainted -> poster colour while playing
-        if (!applyFallback()) hide();
+        applyFallback();
       }
     };
 
@@ -353,14 +429,19 @@ export function AmbientGlow({
     return () => {
       cancelled = true;
       window.clearInterval(id);
-      hide();
     };
-  }, [active, videoRef]);
+  }, [active, videoRef, fallbackCss]);
 
   return (
-    <div ref={wrapRef} className={`watch-ambient-light ${className}`} style={style}>
-      <div className="watch-ambient-glow" aria-hidden="true" />
-      <div className="watch-ambient-content">{children}</div>
-    </div>
+    <>
+      <style>{CSS}</style>
+      <div ref={wrapRef} className={`zamb ${className}`.trim()} style={style}>
+        <div className="zamb-halo" aria-hidden="true">
+          <div className="zamb-glow zamb-glow--outer" />
+          <div className="zamb-glow zamb-glow--inner" />
+        </div>
+        <div className="zamb-content">{children}</div>
+      </div>
+    </>
   );
 }
