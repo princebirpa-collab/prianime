@@ -668,3 +668,10 @@ button,a,[role=button]{transition:background-color .18s ease,border-color .18s e
 @media (prefers-reduced-motion: reduce) {
   .watch-ambient-glow { transition: none; }
 }
+
+/* PRI-ANI editorial typography: restrained light text site-wide; intro hero keeps its bold display styling. */
+@layer base {
+  body { font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif; font-weight: 400; letter-spacing: 0.005em; }
+  h1, h2, h3, h4, h5, h6 { font-weight: 500; }
+  p, small, label, .muted-copy { font-weight: 400; }
+}
