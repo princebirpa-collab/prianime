@@ -7,6 +7,7 @@ import ScrambledText from "@/components/ScrambledText";
 import { getEpisodeRecord } from "@/player/episodeData";
 import { getAvailableServers } from "@/player/servers";
 import { getContinueWatching, getResumeTarget, upsertContinueWatching } from "@/player/watchHistory";
+import { saveWatchProgress } from "@/lib/supabaseSync";
 
 const AUDIO_CODES = { hindi: "hin", tamil: "tam", telugu: "tel", bengali: "ben", malayalam: "mal", kannada: "kan", english: "eng", japanese: "jpn", korean: "kor" };
 // Provider origin constants: update THEOG_ORIGIN only if its official embed host changes.
@@ -152,6 +153,7 @@ export default function Player() {
       type, tmdbId, season, episode, serverKey: selectedServer.key,
       positionSec, durationSec, title, posterPath,
     });
+    saveWatchProgress({ media_type: type, media_id: tmdbId, title, poster_url: posterPath, season: type === "tv" ? season : 1, episode: type === "tv" ? episode : 1, position_seconds: positionSec, duration_seconds: durationSec, completed: durationSec > 0 && positionSec >= durationSec - 15 }).catch(() => {});
   }, [type, tmdbId, season, episode, selectedServer, title, posterPath, resumeSeconds, resumeEntry?.durationSec]);
 
   useEffect(() => {
