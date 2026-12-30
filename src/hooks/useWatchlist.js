@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { listSaved, toggleSaved } from "@/lib/library";
+import { addToWatchlist, removeFromWatchlist, currentUser } from "@/lib/supabaseSync";
 
 export function useWatchlist(kind) {
   const [items, setItems] = useState([]);
@@ -28,6 +29,7 @@ export function useWatchlist(kind) {
   const toggle = useCallback(
     async (anime) => {
       const active = await toggleSaved(anime, kind);
+      currentUser().then(user => { if (!user) return; const mediaId = String(anime.id ?? anime.anime_id ?? ""); const mediaType = kind === "manga" ? "manga" : "anime"; if (active) addToWatchlist({ media_type: mediaType, media_id: mediaId, title: anime.display || anime.title || "", poster_url: anime.cover || "", status: kind === "watching" ? "watching" : "plan_to_watch" }).catch(() => {}); else removeFromWatchlist(mediaType, mediaId).catch(() => {}); }).catch(() => {});
       await refresh();
       return active;
     },
