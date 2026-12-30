@@ -1,86 +1,15 @@
 import { requireSupabase } from './supabaseClient';
-
-export async function getMyProfile() {
-  const db = requireSupabase();
-  const { data: { user } } = await db.auth.getUser();
-  if (!user) return null;
-  const { data, error } = await db.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
-  if (error) throw error;
-  return data;
-}
-export async function saveMyProfile(patch) {
-  const db = requireSupabase();
-  const { data: { user } } = await db.auth.getUser();
-  if (!user) throw new Error('Please sign in first.');
-  const { data, error } = await db.from('profiles').upsert({ user_id: user.id, ...patch, updated_at: new Date().toISOString() }).select().single();
-  if (error) throw error;
-  return data;
-}
-export async function saveWatchProgress(progress) {
-  const db = requireSupabase();
-  const { data: { user } } = await db.auth.getUser();
-  if (!user) return { synced: false, reason: 'signed_out' };
-  const { error } = await db.from('watch_progress').upsert({ user_id: user.id, ...progress, updated_at: new Date().toISOString() });
-  if (error) throw error;
-  return { synced: true };
-}
-export async function getWatchProgress(mediaType, mediaId) {
-  const db = requireSupabase();
-  const { data: { user } } = await db.auth.getUser();
-  if (!user) return [];
-  const { data, error } = await db.from('watch_progress').select('*').eq('user_id', user.id).eq('media_type', mediaType).eq('media_id', String(mediaId)).order('updated_at', { ascending: false });
-  if (error) throw error;
-  return data ?? [];
-}
-export async function getMyWatchlist() {
-  const db = requireSupabase();
-  const { data: { user } } = await db.auth.getUser();
-  if (!user) return [];
-  const { data, error } = await db.from('watchlist').select('*').eq('user_id', user.id).order('added_at', { ascending: false });
-  if (error) throw error;
-  return data ?? [];
-}
-export async function addToWatchlist(item) {
-  const db = requireSupabase();
-  const { data: { user } } = await db.auth.getUser();
-  if (!user) throw new Error('Please sign in to sync your watchlist.');
-  const { error } = await db.from('watchlist').upsert({ user_id: user.id, ...item });
-  if (error) throw error;
-}
-export async function removeFromWatchlist(mediaType, mediaId) {
-  const db = requireSupabase();
-  const { data: { user } } = await db.auth.getUser();
-  if (!user) throw new Error('Please sign in first.');
-  const { error } = await db.from('watchlist').delete().eq('user_id', user.id).eq('media_type', mediaType).eq('media_id', String(mediaId));
-  if (error) throw error;
-}
-export async function getComments(mediaType, mediaId) {
-  const db = requireSupabase();
-  const { data, error } = await db.from('comments').select('*, profiles(display_name,username,avatar_url), comment_reactions(reaction,user_id)').eq('media_type', mediaType).eq('media_id', String(mediaId)).order('created_at', { ascending: false });
-  if (error) throw error;
-  return data ?? [];
-}
-export async function postComment({ mediaType, mediaId, title, body }) {
-  const db = requireSupabase();
-  const { data: { user } } = await db.auth.getUser();
-  if (!user) throw new Error('Please sign in to comment.');
-  const { data, error } = await db.from('comments').insert({ user_id: user.id, media_type: mediaType, media_id: String(mediaId), title, body }).select().single();
-  if (error) throw error;
-  return data;
-}
-export async function toggleCommentReaction(commentId, reaction) {
-  const db = requireSupabase();
-  const { data: { user } } = await db.auth.getUser();
-  if (!user) throw new Error('Please sign in to react.');
-  const { data: existing, error: readError } = await db.from('comment_reactions').select('comment_id').eq('comment_id', commentId).eq('user_id', user.id).eq('reaction', reaction).maybeSingle();
-  if (readError) throw readError;
-  if (existing) {
-    const { error } = await db.from('comment_reactions').delete().eq('comment_id', commentId).eq('user_id', user.id).eq('reaction', reaction);
-    if (error) throw error;
-    return false;
-  }
-  const { error } = await db.from('comment_reactions').insert({ comment_id: commentId, user_id: user.id, reaction });
-  if (error) throw error;
-  return true;
-}
-export const COMMENT_REACTIONS = ['like', 'dislike', '❤️', '😂', '🔥', '😍', '😮', '😭', '👏', '💯'];
+export async function currentUser(){const db=requireSupabase();const {data,error}=await db.auth.getUser();if(error)throw error;return data.user??null;}
+export async function getMyProfile(){const db=requireSupabase();const user=await currentUser();if(!user)return null;const {data,error}=await db.from('profiles').select('*').eq('user_id',user.id).maybeSingle();if(error)throw error;return data;}
+export async function saveMyProfile(patch){const db=requireSupabase();const user=await currentUser();if(!user)throw new Error('Please sign in first.');const allowed={};for(const k of ['username','display_name','avatar_url','banner_video_url','settings'])if(k in patch)allowed[k]=patch[k];const {data,error}=await db.from('profiles').upsert({user_id:user.id,...allowed,updated_at:new Date().toISOString()}).select().single();if(error)throw error;return data;}
+export async function uploadProfileMedia(file,kind='banner'){const db=requireSupabase();const user=await currentUser();if(!user)throw new Error('Sign in to upload profile media.');if(!['image/jpeg','image/png','image/webp','video/mp4','video/webm','video/quicktime'].includes(file.type))throw new Error('Unsupported media type.');if(file.size>50*1024*1024)throw new Error('Maximum upload size is 50 MB.');const ext=file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g,'')||'bin';const path=user.id+'/'+kind+'-'+crypto.randomUUID()+'.'+ext;const {error}=await db.storage.from('profile-media').upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;return db.storage.from('profile-media').getPublicUrl(path).data.publicUrl;}
+export async function saveWatchProgress(p){const db=requireSupabase();const user=await currentUser();if(!user)return{synced:false,reason:'signed_out'};const row={user_id:user.id,media_type:p.media_type||'anime',media_id:String(p.media_id),title:p.title||null,poster_url:p.poster_url||null,season:Math.max(1,Number(p.season)||1),episode:Math.max(1,Number(p.episode)||1),position_seconds:Math.max(0,Math.floor(Number(p.position_seconds)||0)),duration_seconds:Math.max(0,Math.floor(Number(p.duration_seconds)||0)),completed:Boolean(p.completed),updated_at:new Date().toISOString()};const {error}=await db.from('watch_progress').upsert(row);if(error)throw error;return{synced:true};}
+export async function getMyWatchProgress(mediaType){const db=requireSupabase();const user=await currentUser();if(!user)return[];let q=db.from('watch_progress').select('*').eq('user_id',user.id).order('updated_at',{ascending:false});if(mediaType)q=q.eq('media_type',mediaType);const {data,error}=await q;if(error)throw error;return data??[];}
+export async function getWatchProgress(type,id){const db=requireSupabase();const user=await currentUser();if(!user)return[];const {data,error}=await db.from('watch_progress').select('*').eq('user_id',user.id).eq('media_type',type).eq('media_id',String(id)).order('updated_at',{ascending:false});if(error)throw error;return data??[];}
+export async function getMyWatchlist(){const db=requireSupabase();const user=await currentUser();if(!user)return[];const {data,error}=await db.from('watchlist').select('*').eq('user_id',user.id).order('added_at',{ascending:false});if(error)throw error;return data??[];}
+export async function addToWatchlist(item){const db=requireSupabase();const user=await currentUser();if(!user)throw new Error('Please sign in to sync your watchlist.');const {error}=await db.from('watchlist').upsert({user_id:user.id,media_type:item.media_type||'anime',media_id:String(item.media_id),title:item.title,poster_url:item.poster_url||null,status:item.status||'plan_to_watch'});if(error)throw error;}
+export async function removeFromWatchlist(type,id){const db=requireSupabase();const user=await currentUser();if(!user)throw new Error('Please sign in first.');const {error}=await db.from('watchlist').delete().eq('user_id',user.id).eq('media_type',type).eq('media_id',String(id));if(error)throw error;}
+export async function getComments(type,id){const db=requireSupabase();const {data,error}=await db.from('comments').select('*, profiles(display_name,username,avatar_url), comment_reactions(reaction,user_id)').eq('media_type',type).eq('media_id',String(id)).order('created_at',{ascending:false});if(error)throw error;return data??[];}
+export async function postComment({mediaType,mediaId,title,body}){const db=requireSupabase();const user=await currentUser();if(!user)throw new Error('Please sign in to comment.');const {data,error}=await db.from('comments').insert({user_id:user.id,media_type:mediaType,media_id:String(mediaId),title,body}).select().single();if(error)throw error;return data;}
+export async function toggleCommentReaction(id,reaction){const db=requireSupabase();const user=await currentUser();if(!user)throw new Error('Please sign in to react.');const {data:existing,error:readError}=await db.from('comment_reactions').select('comment_id').eq('comment_id',id).eq('user_id',user.id).eq('reaction',reaction).maybeSingle();if(readError)throw readError;if(existing){const {error}=await db.from('comment_reactions').delete().eq('comment_id',id).eq('user_id',user.id).eq('reaction',reaction);if(error)throw error;return false;}const {error}=await db.from('comment_reactions').insert({comment_id:id,user_id:user.id,reaction});if(error)throw error;return true;}
+export const COMMENT_REACTIONS=['like','dislike','❤️','😂','🔥','😍','😮','😭','👏','💯'];
