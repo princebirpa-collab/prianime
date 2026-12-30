@@ -12,6 +12,7 @@ import { useWatchlist } from "@/hooks/useWatchlist";
 import { recordAnimeView } from "@/lib/library";
 import { fetchMalRating } from "@/lib/animeApi";
 import { seasonLabel } from "@/lib/format";
+import AnimeComments from "@/components/supabase/AnimeComments";
 
 export default function AnimeDetail() {
   const { id } = useParams();
@@ -282,6 +283,7 @@ export default function AnimeDetail() {
         )}
       </div>
 
+      <AnimeComments item={item} />
       <div className="mx-auto mt-6 w-full max-w-[1600px] px-4 sm:px-6 lg:px-10">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card/40 px-5 py-4">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
