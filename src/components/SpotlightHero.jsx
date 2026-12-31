@@ -413,8 +413,8 @@ export default function SpotlightHero({
         ) : null}
         <h2
           key={`title-${active.id}`}
-          className={`pa-sp-title ${String(active.title || "").length > 34 ? "pa-sp-title--long" : ""}`}
-          style={logo ? { display: "none" } : undefined}
+          className={`pa-sp-title ${String(active.title || "").length > 34 ? "pa-sp-title--long" : ""} ${logo ? "pa-sp-title--logo-caption" : ""}`}
+          aria-label={active.title}
         >
           {titleParts.head} {titleParts.last && <em>{titleParts.last}</em>}
         </h2>
