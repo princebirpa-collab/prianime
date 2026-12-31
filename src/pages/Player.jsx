@@ -134,7 +134,9 @@ export default function Player() {
     row.type === type && String(row.tmdbId) === tmdbId
     && (type !== "tv" || (Number(row.season) === season && Number(row.episode) === episode))
   );
-  const resumeSeconds = resumeEntry?.positionSec || 0;\n  const [, setCloudHistoryTick] = useState(0);\n  useEffect(() => { if (!tmdbId || (type !== "movie" && type !== "tv")) return undefined; let alive = true; getWatchProgress(type, tmdbId).then(rows => { if (!alive || !Array.isArray(rows) || !rows.length) return; const relevant = type === "tv" ? rows.filter(row => Number(row.season) === season && Number(row.episode) === episode) : rows; if (relevant.length && mergeCloudContinueWatching(relevant)) setCloudHistoryTick(t => t + 1); }).catch(() => {}); return () => { alive = false; }; }, [type, tmdbId, season, episode]);
+  const resumeSeconds = resumeEntry?.positionSec || 0;
+  const [, setCloudHistoryTick] = useState(0);
+  useEffect(() => { if (!tmdbId || (type !== "movie" && type !== "tv")) return undefined; let alive = true; getWatchProgress(type, tmdbId).then(rows => { if (!alive || !Array.isArray(rows) || !rows.length) return; const relevant = type === "tv" ? rows.filter(row => Number(row.season) === season && Number(row.episode) === episode) : rows; if (relevant.length && mergeCloudContinueWatching(relevant)) setCloudHistoryTick(t => t + 1); }).catch(() => {}); return () => { alive = false; }; }, [type, tmdbId, season, episode]);
   const providerEpisodeRecord = selectedServer?.key === "thugtv"
     ? { ...episodeRecord, thugtvOptions: { ...(episodeRecord.thugtvOptions || {}), server: "citadel" } }
     : episodeRecord;
