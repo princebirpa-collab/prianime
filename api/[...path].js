@@ -1,6 +1,7 @@
 import anidb from "../api-handlers/anidb.js";
 import anikoto from "../api-handlers/anikoto.js";
 import anilist from "../api-handlers/anilist.js";
+import animeLogo from "../api-handlers/anime-logo.js";
 import animeSearch from "../api-handlers/anime-search.js";
 import catalogDetail from "../api-handlers/catalog-detail.js";
 import catalogFeed from "../api-handlers/catalog-feed.js";
@@ -13,7 +14,7 @@ import streamToken from "../api-handlers/stream-token.js";
 import videoProvider from "../api-handlers/video-provider.js";
 
 const routes = {
-  anidb, anikoto, anilist, "anime-search": animeSearch,
+  anidb, anikoto, anilist, "anime-logo": animeLogo, "anime-search": animeSearch,
   "catalog-detail": catalogDetail, "catalog-feed": catalogFeed,
   "catalog-ratings": catalogRatings, health, "mal-search": malSearch,
   "reel-analyzer": reelAnalyzer, "reference-metadata": referenceMetadata,
