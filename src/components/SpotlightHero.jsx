@@ -407,13 +407,14 @@ export default function SpotlightHero({
               // Broken logo -> styled title fallback
               event.currentTarget.style.display = "none";
               const fallback = event.currentTarget.nextElementSibling;
-              if (fallback) fallback.style.display = "";
+              if (fallback) fallback.style.display = "block";
             }}
           />
         ) : null}
         <h2
           key={`title-${active.id}`}
-          className={`pa-sp-title ${String(active.title || "").length > 34 ? "pa-sp-title--long" : ""} ${logo ? "pa-sp-title--logo-caption" : ""}`}
+          className={`pa-sp-title ${String(active.title || "").length > 34 ? "pa-sp-title--long" : ""}`}
+          style={logo ? { display: "none" } : undefined}
           aria-label={active.title}
         >
           {titleParts.head} {titleParts.last && <em>{titleParts.last}</em>}
