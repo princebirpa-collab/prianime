@@ -79,12 +79,20 @@ export function normalize(media) {
 }
 
 async function fetchGraphQL(query, variables) {
-  const response = await fetch(DIRECT_URL, {
+  const request = {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ query, variables }),
     signal: AbortSignal.timeout(5000),
-  });
+  };
+  let response = await fetch(DIRECT_URL, request);
+
+  // Some hosts serve the SPA but do not provide Vercel-style /api functions.
+  // If the local AniList proxy route is missing (404), retry public catalogue
+  // queries directly against AniList. Keep the proxy preferred on Vercel.
+  if (response.status === 404 && DIRECT_URL.startsWith("/")) {
+    response = await fetch("https://graphql.anilist.co", request);
+  }
   // HTTP errors and GraphQL errors are classified separately, and every
   // failure carries whether it is safe to retry.
   if (response.status === 429) {
