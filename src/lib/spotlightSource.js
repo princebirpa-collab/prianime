@@ -355,3 +355,33 @@ export async function resolveTitleLogo(item) {
   }
 }
 ;
+/** React hook for resolving and caching the active spotlight title logo. */
+export function useTitleLogo(item) {
+  const [logo, setLogo] = useState(null);
+  const id = item?.id;
+  const title = item?.title;
+  const japaneseTitle = item?.japaneseTitle;
+
+  useEffect(() => {
+    if (!item || !id || !title) {
+      setLogo(null);
+      return undefined;
+    }
+    let alive = true;
+    const cache = readLogoCache();
+    if (Object.prototype.hasOwnProperty.call(cache, id)) {
+      setLogo(cache[id]);
+      return undefined;
+    }
+    setLogo(null);
+    resolveTitleLogo({ id, title, japaneseTitle }).then((url) => {
+      writeLogoCache(id, url);
+      if (alive) setLogo(url);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [id, title, japaneseTitle]);
+
+  return logo;
+}
