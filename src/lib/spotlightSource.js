@@ -16,7 +16,6 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { anilist } from "@/lib/anilistClient";
 
 const LIST_CACHE_KEY = "pa-spotlight-list-v1";
 const LIST_TTL = 10 * 60 * 1000; // 10 min
@@ -26,7 +25,8 @@ const LOGO_CACHE_KEY = "pa-spotlight-logos-v1";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "";
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || "";
-const HAS_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+// Spotlight uses the public AniList GraphQL fallback directly; the old
+// anilistClient module is not present in this repository.
 const TMDB_KEY = import.meta.env.VITE_TMDB_API_KEY || "";
 
 // ---------------------------------------------------------------------------
@@ -233,18 +233,8 @@ async function fetchSpotlights(limit) {
   let homeData;
   let seasonItems = [];
 
-  if (HAS_SUPABASE) {
-    const [homeRes, seasonRes] = await Promise.allSettled([
-      anilist.home(),
-      anilist.season(season, year, 1, 12),
-    ]);
-    if (homeRes.status !== "fulfilled") throw homeRes.reason;
-    homeData = homeRes.value || {};
-    if (seasonRes.status === "fulfilled") seasonItems = seasonRes.value?.results ?? [];
-  } else {
-    homeData = await directAnilistHome(season, year);
-    seasonItems = homeData.season ?? [];
-  }
+  homeData = await directAnilistHome(season, year);
+  seasonItems = homeData.season ?? [];
 
   const items = buildSpotlights(
     [
