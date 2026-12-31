@@ -6,8 +6,8 @@ import ServerSelector from "@/components/ServerSelector";
 import ScrambledText from "@/components/ScrambledText";
 import { getEpisodeRecord } from "@/player/episodeData";
 import { getAvailableServers } from "@/player/servers";
-import { getContinueWatching, getResumeTarget, upsertContinueWatching } from "@/player/watchHistory";
-import { saveWatchProgress } from "@/lib/supabaseSync";
+import { getContinueWatching, getResumeTarget, mergeCloudContinueWatching, upsertContinueWatching } from "@/player/watchHistory";
+import { getWatchProgress, saveWatchProgress } from "@/lib/supabaseSync";
 
 const AUDIO_CODES = { hindi: "hin", tamil: "tam", telugu: "tel", bengali: "ben", malayalam: "mal", kannada: "kan", english: "eng", japanese: "jpn", korean: "kor" };
 // Provider origin constants: update THEOG_ORIGIN only if its official embed host changes.
@@ -134,7 +134,7 @@ export default function Player() {
     row.type === type && String(row.tmdbId) === tmdbId
     && (type !== "tv" || (Number(row.season) === season && Number(row.episode) === episode))
   );
-  const resumeSeconds = resumeEntry?.positionSec || 0;
+  const resumeSeconds = resumeEntry?.positionSec || 0;\n  const [, setCloudHistoryTick] = useState(0);\n  useEffect(() => { if (!tmdbId || (type !== "movie" && type !== "tv")) return undefined; let alive = true; getWatchProgress(type, tmdbId).then(rows => { if (!alive || !Array.isArray(rows) || !rows.length) return; const relevant = type === "tv" ? rows.filter(row => Number(row.season) === season && Number(row.episode) === episode) : rows; if (relevant.length && mergeCloudContinueWatching(relevant)) setCloudHistoryTick(t => t + 1); }).catch(() => {}); return () => { alive = false; }; }, [type, tmdbId, season, episode]);
   const providerEpisodeRecord = selectedServer?.key === "thugtv"
     ? { ...episodeRecord, thugtvOptions: { ...(episodeRecord.thugtvOptions || {}), server: "citadel" } }
     : episodeRecord;
