@@ -63,8 +63,22 @@ function fanOffsetsFor(count) {
   return [0];
 }
 
-function accentFor(accent, index) {
+// Zane COMIC UI: stable per-anime accent using FNV-1a hash of id|title.
+function hueForItem(item) {
+  const key = `${item?.id ?? ""}|${item?.title ?? ""}`;
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i += 1) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return Math.abs(hash) % 360;
+}
+
+function accentFor(accent, index, item) {
+  // Zane ORIGINAL UI: seven accent colours cycle by active spotlight index.
   if (accent === "cycle") return ACCENTS[index % ACCENTS.length];
+  // Zane COMIC UI: the same anime keeps its colour even if list order changes.
+  if (accent === "anime" || accent === "hash") return `hsl(${hueForItem(item)} 70% 56%)`;
   if (accent && accent !== "neutral") return accent;
   return NEUTRAL_ACCENT;
 }
@@ -76,7 +90,7 @@ function pad2(n) {
 export default function SpotlightHero({
   items: itemsProp,
   limit = 17,
-  accent = "neutral",
+  accent = "cycle",
   detailBase = "/anime",
   browseHref = "/browse",
   className = "",
@@ -258,7 +272,7 @@ export default function SpotlightHero({
     );
   }
 
-  const accentColor = accentFor(accent, safeIndex);
+  const accentColor = accentFor(accent, safeIndex, active);
   const meta = active.meta || {};
   const genres = (meta.genres || []).slice(0, 3);
   const statusLabel = meta.status ? STATUS_LABEL[meta.status] || meta.status : null;
