@@ -6,6 +6,58 @@ const SAVED_KEY = "pri-anime:saved-library:v1";
 
 const owner = () => getProfile().id;
 
+// Shared helpers used by the Supabase watch-history sync module.
+export function mediaTypeForKind(kind) {
+  if (kind === "movie") return "movie";
+  if (kind === "tv" || kind === "series") return "tv";
+  return "anime";
+}
+
+export function snapshotLocalProgress() {
+  return localRowsFor();
+}
+
+export function mergeCloudProgress(rows = []) {
+  const profileId = owner();
+  const local = readRows(PROGRESS_KEY).filter((row) => row.owner_ref === profileId);
+  const cloudRows = (Array.isArray(rows) ? rows : []).map((row) => {
+    const kind = row.media_type === "movie" ? "movie" : row.media_type === "tv" ? "tv" : "anime";
+    return {
+      id: `cloud_progress_${profileId}_${kind}_${row.media_id}`,
+      owner_ref: profileId,
+      kind,
+      ref_id: String(row.media_id ?? ""),
+      title: row.title || "",
+      cover: row.poster_url || "",
+      season: Number(row.season) > 0 ? Number(row.season) : 1,
+      episode: Number(row.episode) || 0,
+      actual_episode: Number(row.episode) || 0,
+      position: Math.max(0, Math.round(Number(row.position_seconds) || 0)),
+      duration: Math.max(0, Math.round(Number(row.duration_seconds) || 0)),
+      link: "",
+      created_date: row.created_at || row.updated_at || new Date().toISOString(),
+      updated_date: row.updated_at || row.created_at || new Date().toISOString(),
+      cloud_only: true,
+    };
+  }).filter((row) => row.ref_id);
+  const byKey = new Map(local.map((row) => [`${row.kind}:${row.ref_id}`, row]));
+  for (const row of cloudRows) {
+    const key = `${row.kind}:${row.ref_id}`;
+    const current = byKey.get(key);
+    if (!current || (Date.parse(row.updated_date) || 0) > (Date.parse(current.updated_date) || 0)) {
+      byKey.set(key, row);
+    }
+  }
+  const others = readRows(PROGRESS_KEY).filter((row) => row.owner_ref !== profileId);
+  writeRows(PROGRESS_KEY, [...others, ...byKey.values()]);
+  return [...byKey.values()];
+}
+
+export function stripCloudOnlyProgress() {
+  const profileId = owner();
+  writeRows(PROGRESS_KEY, readRows(PROGRESS_KEY).filter((row) => row.owner_ref !== profileId || !row.cloud_only));
+}
+
 function readRows(key) {
   try {
     const value = JSON.parse(window.localStorage.getItem(key) || "[]");
@@ -115,7 +167,7 @@ export async function saveProgress(entry) {
   if (foundIndex >= 0) rows[foundIndex] = payload;
   else rows.push(payload);
   writeRows(PROGRESS_KEY, rows);
-  saveWatchProgress({ media_type: payload.kind === "movie" ? "movie" : payload.kind === "tv" || payload.kind === "series" ? "tv" : "anime", media_id: payload.ref_id, title: payload.title, poster_url: payload.cover, season: payload.season || 1, episode: Math.max(1, Number(payload.actual_episode || payload.episode) || 1), position_seconds: payload.position, duration_seconds: payload.duration, completed: payload.duration > 0 && payload.position >= payload.duration - 15 }).catch(() => {});
+  saveWatchProgress({ media_type: mediaTypeForKind(payload.kind), media_id: payload.ref_id, title: payload.title, poster_url: payload.cover, season: payload.season || 1, episode: Math.max(1, Number(payload.actual_episode || payload.episode) || 1), position_seconds: payload.position, duration_seconds: payload.duration, completed: payload.duration > 0 && payload.position >= payload.duration - 15 }).catch(() => {});
   if (typeof window !== "undefined") window.dispatchEvent(new Event("pri-anime:progress-updated"));
   return payload;
 }
