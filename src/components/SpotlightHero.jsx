@@ -11,7 +11,7 @@ import "./spotlight-hero.css";
  *   trending + current season + popular + topRated merge karke max 17 items
  *   banata hai (koi manual featured list nahi).
  * - 3D poster card fan (7 cards, drag/swipe + click + arrow keys), auto-rotate
- *   8s desktop / 6s mobile, hover/drag/tab-hidden par pause, reduced-motion par
+ *   8s on all screen sizes, hover/drag/tab-hidden par pause, reduced-motion par
  *   autoplay off.
  * - Blurred full-bleed banner backdrop crossfade + ghost index number.
  * - Title: TMDB PNG logo (optional, VITE_TMDB_API_KEY) ya serif title with
@@ -127,7 +127,7 @@ export default function SpotlightHero({
   // Auto-rotate: 8s desktop / 6s mobile; manual change se timer restart
   useEffect(() => {
     if (count <= 1 || paused) return undefined;
-    const delay = isMobile ? 6000 : 8000;
+    const delay = 8000;
     const timer = window.setInterval(() => {
       setIndex((value) => (value + 1) % count);
     }, delay);
