@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { getProfile } from "@/lib/profile";
-import { listProgress, saveProgress, recordAnimeView } from "@/lib/library";
+import { listProgress, saveProgress, recordAnimeView } from "@/lib/library";\nimport { getWatchProgress } from "@/lib/supabaseSync";
 import { communityRequest } from "@/lib/communityApi";
 import { buildVidstuckUrl } from "@/components/video/vidstuckUrls";
 
@@ -35,7 +35,7 @@ export default function useAnimePlayback(anime, match) {
   const history = useQuery({
     queryKey: ["anime-playback-resume", anime.id, ownerRef],
     queryFn: async () => {
-      const [localRows, cloudRows] = await Promise.all([
+      const [localRows, cloudRows, supabaseRows] = await Promise.all([
         listProgress("anime").catch(() => []),
         communityRequest(`/watch-history?profileId=${encodeURIComponent(ownerRef)}`)
           .then((data) => (data.history || []).map((row) => ({
