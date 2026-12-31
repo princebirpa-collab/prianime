@@ -27,7 +27,7 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "";
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || "";
 // Spotlight uses the public AniList GraphQL fallback directly; the old
 // anilistClient module is not present in this repository.
-const TMDB_KEY = import.meta.env.VITE_TMDB_API_KEY || "";
+
 
 // ---------------------------------------------------------------------------
 // Session storage helpers
@@ -335,91 +335,23 @@ function titleVariants(title, japaneseTitle) {
 }
 
 export async function resolveTitleLogo(item) {
-  if (!TMDB_KEY || !item) return null;
-  const key = encodeURIComponent(TMDB_KEY);
-
-  for (const query of titleVariants(item.title, item.japaneseTitle)) {
-    try {
-      const res = await fetch(
-        `https://api.themoviedb.org/3/search/multi?api_key=${key}&query=${encodeURIComponent(query)}&include_adult=false&language=en-US&page=1`
-      );
-      if (!res.ok) continue;
-      const json = await res.json();
-      const results = (json?.results || []).filter((r) => r.media_type === "tv" || r.media_type === "movie");
-      const isJp = (r) => r.original_language === "ja" || (Array.isArray(r.origin_country) && r.origin_country.includes("JP"));
-      const ordered = [...results.filter(isJp), ...results.filter((r) => !isJp(r))].slice(0, 3);
-
-      for (const r of ordered) {
-        const imagesRes = await fetch(
-          `https://api.themoviedb.org/3/${r.media_type}/${r.id}/images?api_key=${key}&include_image_language=en,ja,null`
-        );
-        if (!imagesRes.ok) continue;
-        const images = await imagesRes.json();
-        const logos = images?.logos || [];
-        if (!logos.length) continue;
-        const pick =
-          logos.find((l) => l.iso_639_1 === "en" && /\.png$/i.test(l.file_path || "")) ||
-          logos.find((l) => /\.png$/i.test(l.file_path || "")) ||
-          logos.find((l) => l.iso_639_1 === "en") ||
-          logos[0];
-        if (pick?.file_path) return `https://image.tmdb.org/t/p/w500${pick.file_path}`;
-      }
-    } catch {
-      /* try next variant */
-    }
-  }
-  return null;
-}
-
-function initialLogo(item) {
   if (!item) return null;
-  if (item.titleLogo) return item.titleLogo;
-  const cache = readLogoCache();
-  if (Object.prototype.hasOwnProperty.call(cache, item.id)) return cache[item.id];
-  return TMDB_KEY ? undefined : null;
-}
-
-/**
- * Returns:
- *   string    -> logo URL mil gaya
- *   null      -> logo nahi hai (styled title dikhao)
- *   undefined -> abhi resolve ho raha hai (styled title dikhao, phir swap)
- */
-export function useTitleLogo(item) {
-  const [logo, setLogo] = useState(() => initialLogo(item));
-  const id = item?.id;
-
-  useEffect(() => {
-    if (!item) {
-      setLogo(null);
-      return undefined;
-    }
-    if (item.titleLogo) {
-      setLogo(item.titleLogo);
-      return undefined;
-    }
-    const cache = readLogoCache();
-    if (Object.prototype.hasOwnProperty.call(cache, item.id)) {
-      setLogo(cache[item.id]);
-      return undefined;
-    }
-    if (!TMDB_KEY) {
-      setLogo(null);
-      return undefined;
-    }
-    let alive = true;
-    setLogo(undefined);
-    resolveTitleLogo(item).then((url) => {
-      writeLogoCache(item.id, url);
-      if (alive) setLogo(url);
+  try {
+    const params = new URLSearchParams({
+      title: String(item.title || "").slice(0, 160),
+      jp: String(item.japaneseTitle || "").slice(0, 160),
     });
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
-
-  return logo;
+    const response = await fetch(`/api/anime-logo?${params.toString()}`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(9000),
+    });
+    if (!response.ok) return null;
+    const payload = await response.json();
+    return typeof payload?.logo === "string" && payload.logo.startsWith("https://image.tmdb.org/")
+      ? payload.logo
+      : null;
+  } catch {
+    return null;
+  }
 }
-
-export default getSpotlights;
+;
