@@ -7,7 +7,7 @@ import { Search } from "lucide-react";
 export default function Home() {
   return (
     <main className="pri-simple-home pb-24">
-      <section className="pri-home-hero-wrap" style={{ padding: 0 }}><SpotlightHero accent="neutral" /></section>
+      <section className="pri-home-hero-wrap" style={{ padding: 0 }}><SpotlightHero accent="anime" /></section>
       <div className="mx-auto w-full max-w-2xl px-4 pt-6 sm:px-6">
         <form action="/browse" method="get" className="group mx-auto flex h-[50px] w-full items-center gap-3 rounded-[18px] border border-white/[0.09] bg-gradient-to-r from-[#121016] via-[#0D0A14] to-[#121016] px-4 shadow-[0_10px_32px_rgba(0,0,0,.35)] transition-all duration-300 hover:border-[#D0A839]/30 hover:shadow-[0_12px_36px_rgba(208,168,57,.09)] focus-within:border-[#D0A839]/50 focus-within:shadow-[0_0_0_3px_rgba(208,168,57,.07)]">
           <Search className="h-4 w-4 shrink-0 text-white/40 transition group-focus-within:text-[#D0A839]" aria-hidden="true" />
