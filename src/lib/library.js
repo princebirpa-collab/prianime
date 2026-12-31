@@ -1,5 +1,5 @@
 import { getProfile } from "@/lib/profile";
-import { saveWatchProgress } from "@/lib/supabaseSync";
+import { saveWatchProgress, deleteWatchProgress } from "@/lib/supabaseSync";
 
 const PROGRESS_KEY = "pri-anime:watch-progress:v1";
 const SAVED_KEY = "pri-anime:saved-library:v1";
