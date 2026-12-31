@@ -141,7 +141,7 @@ export default function SpotlightHero({
   // Auto-rotate: 8s desktop / 6s mobile; manual change se timer restart
   useEffect(() => {
     if (count <= 1 || paused) return undefined;
-    const delay = 8000;
+    const delay = isMobile ? 6000 : 8000; // Zane: 6s mobile, 8s desktop
     const timer = window.setInterval(() => {
       setIndex((value) => (value + 1) % count);
     }, delay);
