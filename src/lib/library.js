@@ -1,5 +1,4 @@
 import { getProfile } from "@/lib/profile";
-import { saveWatchProgress, deleteWatchProgress } from "@/lib/supabaseSync";
 
 const PROGRESS_KEY = "pri-anime:watch-progress:v1";
 const SAVED_KEY = "pri-anime:saved-library:v1";
@@ -167,7 +166,6 @@ export async function saveProgress(entry) {
   if (foundIndex >= 0) rows[foundIndex] = payload;
   else rows.push(payload);
   writeRows(PROGRESS_KEY, rows);
-  saveWatchProgress({ media_type: mediaTypeForKind(payload.kind), media_id: payload.ref_id, title: payload.title, poster_url: payload.cover, season: payload.season || 1, episode: Math.max(1, Number(payload.actual_episode || payload.episode) || 1), position_seconds: payload.position, duration_seconds: payload.duration, completed: payload.duration > 0 && payload.position >= payload.duration - 15 }).catch(() => {});
   if (typeof window !== "undefined") window.dispatchEvent(new Event("pri-anime:progress-updated"));
   return payload;
 }
