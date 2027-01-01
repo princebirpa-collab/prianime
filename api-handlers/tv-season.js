@@ -51,6 +51,7 @@ function remember(key, payload) {
 }
 
 function normalizeSeason(data, season) {
+  const today = new Date().toISOString().slice(0, 10);
   const episodes = (Array.isArray(data?.episodes) ? data.episodes : [])
     .map((ep) => ({
       number: Number(ep.episode_number) || 0,
@@ -61,7 +62,8 @@ function normalizeSeason(data, season) {
       runtime: Number(ep.runtime) || null,
       rating: Number(ep.vote_average) || 0,
     }))
-    .filter((ep) => ep.number > 0)
+    // Include only episodes with a confirmed air date that has already passed.
+    .filter((ep) => ep.number > 0 && /^\\d{4}-\\d{2}-\\d{2}$/.test(ep.airDate || "") && ep.airDate <= today)
     .sort((a, b) => a.number - b.number);
 
   return {
