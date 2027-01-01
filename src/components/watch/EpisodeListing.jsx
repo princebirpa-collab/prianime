@@ -293,7 +293,7 @@ export default function EpisodeListing({
       ) : filtered.length === 0 ? (
         <p className="py-8 text-center text-xs text-muted-foreground">No episodes found.</p>
       ) : (
-        <div ref={listRef} className="mt-3 max-h-[min(60vh,560px)] space-y-2.5 overflow-y-auto pr-1 [scrollbar-width:thin]">
+        <div ref={listRef} className="mt-3 max-h-[min(72vh,720px)] space-y-3 overflow-y-auto pr-1 [scrollbar-width:thin]">
           {filtered.map((ep) => {
             const active = Boolean(current) && ep.number === current.number;
             const thumb = ep.thumbnail;
@@ -307,17 +307,18 @@ export default function EpisodeListing({
                 onClick={() => {
                   if (!active) onSelectEpisode?.(ep.number);
                 }}
-                className={`group relative block min-h-[100px] w-full overflow-hidden rounded-xl border text-left transition-all ${active ? "border-foreground/30 ring-1 ring-foreground/10" : "border-border hover:border-muted-foreground/50"}`}
+                className={`group relative block min-h-[124px] w-full overflow-hidden rounded-xl border text-left shadow-sm transition-all sm:min-h-[140px] ${active ? "border-primary/50 ring-1 ring-primary/25" : "border-border hover:border-muted-foreground/50"}`}
               >
                 {thumb ? (
-                  <img src={thumb} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-70 brightness-95 transition-opacity group-hover:opacity-80" />
+                  <img src={thumb} alt="" loading={active ? "eager" : "lazy"} fetchPriority={active ? "high" : "auto"} decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full scale-[1.01] object-cover object-center opacity-85 brightness-100 transition duration-300 group-hover:scale-[1.04] group-hover:opacity-95" />
                 ) : (
                   <span className="absolute inset-0 bg-gradient-to-br from-secondary to-card" aria-hidden="true" />
                 )}
-                <span className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/45 to-background/10" aria-hidden="true" />
+                <span className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/55 to-background/15" aria-hidden="true" />
+                <span className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-background/45 to-transparent" aria-hidden="true" />
                 <span className="relative flex items-start justify-between gap-3 p-3.5">
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold text-foreground">
+                    <span className="line-clamp-2 text-sm font-bold leading-snug text-foreground drop-shadow-sm">
                       Episode {ep.display}{showTitle ? ` - ${ep.title}` : ""}
                     </span>
                     <span className="mt-1 block text-xs text-muted-foreground">
