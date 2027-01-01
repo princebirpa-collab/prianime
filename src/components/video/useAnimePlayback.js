@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { getProfile } from "@/lib/profile";
-import { listProgress, saveProgress, recordAnimeView } from "@/lib/library";\nimport { getWatchProgress } from "@/lib/supabaseSync";
+import { listProgress, saveProgress, recordAnimeView, mergeCloudProgress } from "@/lib/library";
+import { getWatchProgress } from "@/lib/supabaseSync";
 import { communityRequest } from "@/lib/communityApi";
 import { buildVidstuckUrl } from "@/components/video/vidstuckUrls";
 
@@ -54,8 +55,15 @@ export default function useAnimePlayback(anime, match) {
             updated_date: row.updated_at,
           })))
           .catch(() => []),
+        // Supabase cloud resume: WatchHistorySync ke pull ka direct fallback,
+        // taaki naye device par watch page khulte hi sahi episode/time mile.
+        getWatchProgress("anime", anime.id).catch(() => []),
       ]);
-      const local = localRows.find((entry) => String(entry.ref_id) === String(anime.id));
+      if (supabaseRows.length) mergeCloudProgress(supabaseRows);
+      const currentLocalRows = supabaseRows.length
+        ? await listProgress("anime").catch(() => localRows)
+        : localRows;
+      const local = currentLocalRows.find((entry) => String(entry.ref_id) === String(anime.id));
       const cloud = cloudRows.find((entry) => String(entry.ref_id) === String(anime.id));
       return newestRow([local, cloud]);
     },

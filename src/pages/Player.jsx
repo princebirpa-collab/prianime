@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import useAnimeSource from "@/components/video/useAnimeSource";
-import { Play, ChevronLeft, ChevronRight, Search, Eye, Zap } from "lucide-react";
+import { Play, ChevronLeft } from "lucide-react";
 import ServerSelector from "@/components/ServerSelector";
 import ScrambledText from "@/components/ScrambledText";
+import EpisodeListing from "@/components/watch/EpisodeListing";
+import { useTvSeason, useTvSeasons } from "@/hooks/useTvSeason";
 import { getEpisodeRecord } from "@/player/episodeData";
 import { getAvailableServers } from "@/player/servers";
 import { getContinueWatching, getResumeTarget, upsertContinueWatching } from "@/player/watchHistory";
@@ -70,6 +72,49 @@ export default function Player() {
     anilistId: /^[1-9]\d{0,8}$/.test(animeId) ? animeId : "",
   }), [baseEpisodeRecord, title, animeId]);
   const availableServers = useMemo(() => getAvailableServers(episodeRecord), [episodeRecord]);
+  const tvMetaQuery = useTvSeasons(type === "tv" ? resolvedTmdbId : "");
+  const tvSeasonQuery = useTvSeason(type === "tv" ? resolvedTmdbId : "", season);
+  const seasonEpisodes = useMemo(() => {
+    const rows = Array.isArray(tvSeasonQuery.data?.episodes) ? tvSeasonQuery.data.episodes : [];
+    if (!rows.length) {
+      // Fallback jab TMDB configured nahi hai (ya lookup fail hua): pehle jaisa
+      // 24-episode list, titles/artwork animeSource.episodes map se.
+      return Array.from({ length: 24 }, (_, index) => {
+        const number = index + 1;
+        const entry = animeSource.data?.episodes?.[String(number)];
+        const banner = epBanners[String(number)];
+        return {
+          number,
+          display: number,
+          title: (entry && typeof entry === "object" && entry.title) || `Episode ${number}`,
+          overview: "",
+          thumbnail: typeof banner === "string" ? banner : (banner?.url || ""),
+        };
+      });
+    }
+    const offset = Number(animeSource.data?.episodeOffset) || 0;
+    const offsetSeason = Number(animeSource.data?.season ?? 1) === season && offset > 0;
+    return rows
+      .map((item) => {
+        const number = Number(item.number) || 0;
+        const display = offsetSeason && number > offset ? number - offset : number;
+        return {
+          number,
+          display,
+          title: item.title || `Episode ${display}`,
+          overview: item.overview || "",
+          thumbnail: item.still || epBanners[String(number)] || epBanners[String(display)] || "",
+        };
+      })
+      .filter((item) => item.number > 0);
+  }, [tvSeasonQuery.data, animeSource.data, season, epBanners]);
+  const seasonList = useMemo(() => {
+    const values = (tvMetaQuery.data?.seasons || []).map((item) => Number(item.season)).filter((value) => Number.isInteger(value) && value >= 1);
+    if (values.length) return values;
+    return Array.from({ length: Math.max(10, season) }, (_, index) => index + 1);
+  }, [tvMetaQuery.data, season]);
+  const listingTitle = title && title !== "PRI-ANI-ANIME" ? title : (tvMetaQuery.data?.title || title);
+  const listingDescription = tvMetaQuery.data?.overview || tvSeasonQuery.data?.overview || animeSource.data?.description || "";
 
   const [serverKey, setServerKey] = useState(() => {
     const requested = params.get("server");
@@ -80,8 +125,6 @@ export default function Player() {
   });
   const [playing, setPlaying] = useState(false);
   const [hostLanguage, setHostLanguage] = useState(() => { try { return localStorage.getItem("player:hostLanguage") || "sub"; } catch { return "sub"; } });
-  const [episodeSearch, setEpisodeSearch] = useState("");
-  const [showDescription, setShowDescription] = useState(false);
   const [serverPanelRequest, setServerPanelRequest] = useState(0);
   const [autoNext, setAutoNext] = useState(() => readBool("auto_next", true));
   const [autoSkip, setAutoSkip] = useState(() => readBool("auto_skip_intro_outro", false));
@@ -385,14 +428,6 @@ export default function Player() {
   };
 
   const changeSeason = (nextSeason) => updateEpisode(positive(nextSeason, 1), 1);
-  const previousEpisode = () => {
-    if (type !== "tv") return;
-    if (episode > 1) updateEpisode(season, episode - 1);
-    else if (season > 1) updateEpisode(season - 1, 24);
-  };
-  const nextEpisode = () => {
-    if (type === "tv") updateEpisode(season, episode + 1);
-  };
 
   if (animeId && validAnimeId && !hasSuppliedTmdbId && !directAniListId && animeSource.isPending) {
     return <main className="grid min-h-screen place-items-center bg-[#050508] px-5 text-white"><div className="text-center"><p className="text-xs uppercase tracking-[.25em] text-white/50">PRI-ANI-ANIME PLAYER</p><h1 className="mt-4 text-2xl font-semibold">Preparing anime players…</h1><p className="mt-2 text-sm text-white/50">Matching this catalogue title to a verified movie or TV entry.</p></div></main>;
@@ -500,15 +535,22 @@ export default function Player() {
           </div>
 
           {type === "tv" && (
-            <aside className="xl:sticky xl:top-5"><section aria-label="Episode listing" className="rounded-[20px] border border-white/10 bg-[#0b0b0b] p-4">
-              <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-white/10 bg-[#111] px-3 py-1.5 text-xs text-white/80">S{season} · E{episode}</span><span className="rounded-full border border-white/10 bg-[#111] px-3 py-1.5 text-xs text-white/60">CC Sub</span><button type="button" className="rounded-full border border-white/10 bg-[#111] px-3 py-1.5 text-xs text-white/60">Player: Default ▾</button><label className="rounded-full border border-white/10 bg-[#111] px-3 py-1.5 text-xs text-white/70">S{season} ▾<select aria-label="Season" value={season} onChange={(event) => changeSeason(event.target.value)} className="ml-1 max-w-[75px] bg-transparent text-white outline-none">{Array.from({ length: Math.max(10, season) }, (_, index) => index + 1).map((value) => <option key={value} value={value} className="bg-black">Season {value}</option>)}</select></label></div>
-              <h2 className="mt-4 font-serif text-[17px] font-semibold tracking-[.01em] text-white sm:text-[19px]"><ScrambledText duration={0.75} speed={0.3}>{title} Season {season}</ScrambledText></h2>
-              <div className="mt-4 flex items-center justify-between gap-3"><div><p className="text-[9px] font-bold tracking-[.18em] text-white/40">DESCRIPTION</p><p className="mt-1 text-xs text-white/55">{showDescription ? (animeSource.data?.description || "Synopsis is not available for this title.") : "Spoilers hidden"}</p></div><button type="button" onClick={() => setShowDescription((v) => !v)} className="inline-flex items-center gap-1 rounded-full border border-white/10 px-3 py-1.5 text-xs text-white/65"><Eye className="h-3.5 w-3.5"/>{showDescription ? "Hide" : "Show"}</button></div>
-              <div className="mt-4"><div className="flex justify-between text-[9px] font-bold tracking-[.16em] text-white/40"><span>PROGRESS</span><span>{episode}/24 · {episode} watched</span></div><div className="mt-2 flex gap-[3px]">{Array.from({ length: 24 }, (_, n) => <span key={n} className={"h-1.5 flex-1 rounded-sm " + (n < episode ? "bg-white" : "bg-white/10")}/>)}</div></div>
-              <div className="mt-4 grid grid-cols-2 gap-2"><button type="button" onClick={previousEpisode} disabled={season === 1 && episode === 1} className="flex min-w-0 items-center gap-2 rounded-xl border border-white/10 bg-[#111] p-3 text-left disabled:opacity-30"><ChevronLeft className="h-4 w-4 shrink-0 text-white/60"/><span className="min-w-0"><span className="block text-[9px] tracking-[.15em] text-white/40">PREVIOUS</span><span className="mt-1 block truncate text-xs text-white/80">Episode {Math.max(1, episode - 1)}</span></span></button><button type="button" onClick={nextEpisode} className="flex min-w-0 items-center gap-2 rounded-xl border border-white/10 bg-[#111] p-3 text-left"><span className="min-w-0 flex-1"><span className="block text-[9px] tracking-[.15em] text-white/40">NEXT</span><span className="mt-1 block truncate text-xs text-white/80">Episode {episode + 1}</span></span><img src={epBanners[String(episode + 1)] || posterPath} alt="" className="h-11 w-11 shrink-0 rounded-md object-cover"/><ChevronRight className="h-4 w-4 shrink-0 text-white/60"/></button></div>
-              <div className="mt-5 flex items-center justify-between"><h3 className="text-sm font-bold text-white">Episodes</h3><span className="text-[10px] text-white/40">24 episodes</span></div><label className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-[#111] px-3 py-2.5"><Search className="h-4 w-4 text-white/40"/><input value={episodeSearch} onChange={(event) => setEpisodeSearch(event.target.value)} placeholder="Search episodes ..." className="w-full bg-transparent text-xs text-white outline-none placeholder:text-white/35"/></label>
-              <div className="mt-3 max-h-[min(60vh,560px)] space-y-2 overflow-y-auto pr-1 [scrollbar-width:thin] [scrollbar-color:#555_transparent]">{Array.from({ length: 24 }, (_, index) => index + 1).filter((n) => ("episode " + n + " " + (animeSource.data?.episodes?.[String(n)]?.title || "")).toLowerCase().includes(episodeSearch.toLowerCase())).map((n) => {const active = episode === n; const thumb = epBanners[String(n)] || posterPath; const episodeTitle = animeSource.data?.episodes?.[String(n)]?.title || "Episode " + n; return <button key={n} type="button" aria-pressed={active} onClick={() => updateEpisode(season, n)} className={"relative flex min-h-[96px] w-full items-center overflow-hidden rounded-xl border text-left " + (active ? "border-white/30" : "border-white/10 hover:border-white/20")}>{thumb && <img src={thumb} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover"/>}<span className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,.94)_0%,rgba(0,0,0,.78)_48%,rgba(0,0,0,.30)_100%)]"/><span className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/70 to-transparent"/><span className="relative z-10 min-w-0 flex-1 p-3"><span className="block truncate text-xs font-semibold text-white">Episode {n} - {episodeTitle}</span><span className="mt-1 block text-[9px] uppercase tracking-wider text-amber-300/80">Episode {n} · English Sub</span><span className="mt-1 block truncate text-[10px] text-white/60">{episodeTitle}</span><span className="mt-2 flex flex-wrap gap-1.5"><span className="rounded-full border border-white/25 px-2 py-0.5 text-[8px] text-white/70">{availableServers.length} Providers</span>{active && <span className="inline-flex items-center gap-1 rounded-full border border-white/30 bg-white/10 px-2 py-0.5 text-[8px] text-white"><Zap className="h-2.5 w-2.5"/>Now Playing</span>}</span></span><ChevronRight className="relative z-10 mr-3 h-4 w-4 shrink-0 text-white/60"/></button>;})}</div>
-            </section></aside>
+            <aside className="xl:sticky xl:top-5">
+              <EpisodeListing
+                title={listingTitle}
+                season={season}
+                currentEpisode={episode}
+                seasons={seasonList}
+                episodes={seasonEpisodes}
+                language={hostLanguage === "dub" ? "dub" : "sub"}
+                providersCount={availableServers.length}
+                description={listingDescription}
+                poster={episodeRecord.backdrop || posterPath}
+                loading={tvSeasonQuery.isPending && !seasonEpisodes.length}
+                onSelectEpisode={(nextEpisodeNumber) => updateEpisode(season, nextEpisodeNumber)}
+                onChangeSeason={changeSeason}
+              />
+            </aside>
           )}
         </div>
       </div>

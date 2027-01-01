@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
-import { Menu, Search, X, Compass, Clapperboard, Film, Settings, Loader2, Tv2, BookOpen, Music2, Gamepad2, CalendarDays, MessageCircle, House, UserRound, LayoutGrid, Play, Bookmark, Headphones } from "lucide-react";
+import { Search, X, Compass, Clapperboard, Film, Settings, Loader2, Tv2, BookOpen, Gamepad2, CalendarDays, MessageCircle, House, UserRound, LayoutGrid, Play, Bookmark, Headphones } from "lucide-react";
 import { useProfile } from "@/lib/profile";
 import { callAniList } from "@/lib/animeApi";
 import NotificationsBell from "@/components/layout/NotificationsBell";

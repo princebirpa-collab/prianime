@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Activity, BadgeCheck, Cloud, Film, ImagePlus, LogIn, LogOut, RefreshCw, Save, ShieldCheck, UserRound, UserPlus, Upload, X } from "lucide-react";
+import { Activity, BadgeCheck, Cloud, Film, ImagePlus, LogIn, LogOut, RefreshCw, Save, ShieldCheck, UserRound, UserPlus, Upload } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "@/lib/supabaseClient";
 import { currentUser, getMyProfile, saveMyProfile, uploadProfileMedia, getMyWatchProgress, getMyWatchlist } from "@/lib/supabaseSync";
 

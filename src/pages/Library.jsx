@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Bookmark, Heart, History, BookOpen, Trash2, Copy } from "lucide-react";
+import JumpBackIn from "@/components/watch/JumpBackIn";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/common/PageHeader";
 import AnimeCard from "@/components/anime/AnimeCard";
 import EmptyState from "@/components/common/EmptyState";
-import { listSaved, listProgress, clearProgress } from "@/lib/library";
+import { listSaved, listProgress, clearProgress, mediaTypeForKind } from "@/lib/library";
 import { getProfile } from "@/lib/profile";
 import { communityRequest } from "@/lib/communityApi";
 import { percent, relativeDate } from "@/lib/format";
 import { getContinueWatching, removeContinueWatching } from "@/player/watchHistory";
+import { deleteWatchProgress } from "@/lib/supabaseSync";
 
 const TABS = [
   { id: "watchlist", label: "Watchlist", icon: Bookmark },
@@ -20,6 +22,7 @@ const TABS = [
 ];
 
 export default function Library() {
+  const navigate = useNavigate();
   const [tab, setTab] = useState("watchlist");
   const [saved, setSaved] = useState({ watchlist: [], favorite: [] });
   const [progress, setProgress] = useState({ video: [], anime: [], player: [] });
@@ -27,7 +30,6 @@ export default function Library() {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    setLoading(true);
     const [watchlist, favorite, videos, anime, storySources] = await Promise.all([
       listSaved("watchlist").catch(() => []),
       listSaved("favorite").catch(() => []),
@@ -92,7 +94,13 @@ export default function Library() {
         serverKey: row.serverKey || "elfura",
       })),
     });
-    setStories([...cloudStories, ...(storySources[1] || []).filter((story) => !cloudIds.has(String(story.id)))]);
+    // storySources = [Cloudflare stories, Base44 stories]. Cloudflare rows win;
+    // Base44 rows with the same id are dropped (previously used undefined
+    // cloudStories / cloudIds here, which crashed the whole Library page).
+    const cloudStories = storySources[0] || [];
+    const cloudIds = new Set(cloudStories.map((story) => String(story.id)));
+    const localStories = (storySources[1] || []).filter((story) => !cloudIds.has(String(story.id)));
+    setStories([...cloudStories, ...localStories]);
     setLoading(false);
   }, []);
 
@@ -118,6 +126,13 @@ export default function Library() {
     }
     if (row?.kind === "anime" && row?.ref_id) {
       await communityRequest(`/watch-history?profileId=${encodeURIComponent(getProfile().id)}&animeId=${encodeURIComponent(row.ref_id)}`, { method: "DELETE" }).catch(() => {});
+    }
+    // Supabase cloud row bhi delete karo, warna agla sync ise wapas pull kar lega.
+    if (row?.ref_id) {
+      const mediaType = mediaTypeForKind(row.kind);
+      const cloudSeason = mediaType === "movie" ? 1 : Math.max(1, Number(row.season) || 1);
+      const cloudEpisode = mediaType === "movie" ? 1 : Math.max(1, Number(row.actual_episode || row.episode) || 1);
+      await deleteWatchProgress(mediaType, row.ref_id, cloudSeason, cloudEpisode).catch(() => {});
     }
     setProgress((prev) => ({
       video: prev.video.filter((row) => row.id !== id),
@@ -150,6 +165,48 @@ export default function Library() {
 
   const grid = saved[tab] || [];
   const continueRows = tab === "continue" ? [...progress.video, ...progress.anime, ...progress.player].sort((a, b) => String(b.updated_date || "").localeCompare(String(a.updated_date || ""))) : tab === "recent" ? progress.anime : [];
+
+  const resumeHref = (row) => {
+    if (row.kind === "anime") {
+      return `/watch?anime=${encodeURIComponent(row.ref_id)}&season=${row.season || 1}&episode=${row.actual_episode || row.episode || 1}`;
+    }
+    if (row.kind === "movie" || row.kind === "tv") {
+      return `/player?type=${row.kind}&id=${encodeURIComponent(row.ref_id)}&season=${row.season || 1}&episode=${row.episode || 1}&title=${encodeURIComponent(row.title)}&poster=${encodeURIComponent(row.cover || "")}&server=${encodeURIComponent(row.serverKey || "elfura")}`;
+    }
+    return `/watch/${encodeURIComponent(row.ref_id)}`;
+  };
+  const detailHref = (row) => `/anime/${encodeURIComponent(row.ref_id)}`;
+
+  // Zane-style "Jump back in" stack rows (Library > Continue tab).
+  const stackRows = continueRows.map((row) => {
+    const episode = Number(row.actual_episode || row.episode) || 0;
+    const duration = Number(row.duration) || 0;
+    const position = Number(row.position) || 0;
+    const metaBits = [];
+    if (episode > 0) metaBits.push(`S${Number(row.season) || 1} · E${episode}`);
+    if (duration > 0) metaBits.push(`${Math.round(percent(position, duration))}%`);
+    if (row.updated_date) metaBits.push(relativeDate(row.updated_date));
+    return {
+      id: row.id,
+      title: row.title || "Untitled",
+      cover: row.cover || "",
+      episode,
+      season: row.season,
+      position,
+      duration,
+      progress: percent(position, duration),
+      meta: metaBits.join(" · "),
+      source: String(row.id).startsWith("cloud_") ? "cloud" : undefined,
+      row,
+    };
+  });
+
+  const clearAllProgress = async () => {
+    if (!window.confirm("Clear all watch history?")) return;
+    for (const row of continueRows) {
+      await removeProgress(row.id);
+    }
+  };
 
   return (
     <div className="pb-16">
@@ -248,37 +305,47 @@ export default function Library() {
               actionTo="/watch"
             />
           ) : (
-            <div className="grid gap-2">
-              {continueRows.map((row) => (
-                <div key={row.id} className="flex items-center gap-3 rounded-xl border border-border/50 bg-card/40 p-3">
-                  <Link
-                    to={tab === "continue" ? (row.kind === "anime" ? `/watch?anime=${encodeURIComponent(row.ref_id)}&season=${row.season || 1}&episode=${row.actual_episode || row.episode || 1}` : row.kind === "movie" || row.kind === "tv" ? `/player?type=${row.kind}&id=${encodeURIComponent(row.ref_id)}&season=${row.season || 1}&episode=${row.episode || 1}&title=${encodeURIComponent(row.title)}&poster=${encodeURIComponent(row.cover || "")}&server=${encodeURIComponent(row.serverKey || "elfura")}` : `/watch/${row.ref_id}`) : `/anime/${row.ref_id}`}
-                    className="flex min-w-0 flex-1 items-center gap-3"
-                  >
-                    <span className="h-14 w-24 shrink-0 overflow-hidden rounded-md bg-muted">
-                      {row.cover ? <img src={row.cover} alt="" className="h-full w-full object-cover" /> : null}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="line-clamp-1 block text-sm text-foreground">{row.title}</span>
-                      <span className="mt-0.5 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-                        {row.episode ? `Season ${row.season || 1} · Episode ${row.actual_episode || row.episode} · ` : ""}
-                        {row.duration ? `${Math.round(percent(row.position, row.duration))}% · ${Math.floor(row.position / 60)}:${String(Math.floor(row.position % 60)).padStart(2, "0")} / ${Math.floor(row.duration / 60)}:${String(Math.floor(row.duration % 60)).padStart(2, "0")}` : "Viewed"}
+            <div className="space-y-7">
+              {tab === "continue" && (
+                <JumpBackIn
+                  rows={stackRows}
+                  onOpen={(item) => navigate(resumeHref(item.row))}
+                  onRemove={(item) => removeProgress(item.row.id)}
+                  onClear={clearAllProgress}
+                />
+              )}
+              <div className="grid gap-2">
+                {continueRows.map((row) => (
+                  <div key={row.id} className="flex items-center gap-3 rounded-xl border border-border/50 bg-card/40 p-3">
+                    <Link
+                      to={tab === "continue" ? resumeHref(row) : detailHref(row)}
+                      className="flex min-w-0 flex-1 items-center gap-3"
+                    >
+                      <span className="h-14 w-24 shrink-0 overflow-hidden rounded-md bg-muted">
+                        {row.cover ? <img src={row.cover} alt="" className="h-full w-full object-cover" /> : null}
                       </span>
-                      <span className="mt-1 block h-0.5 w-32 overflow-hidden rounded-full bg-white/15">
-                        <span className="block h-full bg-primary" style={{ width: `${percent(row.position, row.duration)}%` }} />
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-1 block text-sm text-foreground">{row.title}</span>
+                        <span className="mt-0.5 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                          {row.episode ? `Season ${row.season || 1} · Episode ${row.actual_episode || row.episode} · ` : ""}
+                          {row.duration ? `${Math.round(percent(row.position, row.duration))}% · ${Math.floor(row.position / 60)}:${String(Math.floor(row.position % 60)).padStart(2, "0")} / ${Math.floor(row.duration / 60)}:${String(Math.floor(row.duration % 60)).padStart(2, "0")}` : "Viewed"}
+                        </span>
+                        <span className="mt-1 block h-0.5 w-32 overflow-hidden rounded-full bg-white/15">
+                          <span className="block h-full bg-primary" style={{ width: `${percent(row.position, row.duration)}%` }} />
+                        </span>
                       </span>
-                    </span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => removeProgress(row.id)}
-                    aria-label="Remove from history"
-                    className="text-muted-foreground transition hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => removeProgress(row.id)}
+                      aria-label="Remove from history"
+                      className="text-muted-foreground transition hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>

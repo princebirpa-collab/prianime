@@ -1,0 +1,389 @@
+/* JumpBackIn - clean-room Zane-style "Jump back in" 3D card stack.
+   Neutral dark surface, accent from --primary, labels on the system mono stack. */
+
+.jb {
+  --jb-w: 250px;
+  --jb-h: 348px;
+  --jb-dx: 44px;
+  --jb-dy: 46px;
+  --jb-dz: 64px;
+  --jb-radius: 16px;
+  --jb-ink: hsl(var(--foreground, 210 20% 97%));
+  --jb-muted: hsl(var(--muted-foreground, 258 12% 70%));
+  --jb-border: hsl(var(--border, 44 26% 19%) / 0.8);
+  --jb-accent: hsl(var(--primary, 44 62% 52%));
+  --jb-danger: #ef4444;
+  position: relative;
+  outline: none;
+  border-radius: 22px;
+  border: 1px solid hsl(var(--border, 44 26% 19%) / 0.5);
+  background: hsl(var(--card, 258 32% 6%) / 0.45);
+  padding: 18px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.jb:focus-visible {
+  box-shadow: 0 0 0 2px hsl(var(--primary, 44 62% 52%) / 0.6);
+}
+
+.jb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.jb-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--jb-muted);
+}
+
+.jb-title h2 {
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--jb-muted);
+}
+
+.jb-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.jb-round {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--jb-border);
+  background: transparent;
+  color: var(--jb-ink);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.jb-round:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.jb-round:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.jb-round:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.jb-clear {
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--jb-border);
+  background: transparent;
+  color: var(--jb-muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.jb-clear:hover {
+  color: var(--jb-danger);
+  border-color: var(--jb-danger);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.jb-body {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 6px;
+}
+
+.jb-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  /* front card ke neeche 4 stacked cards (4 * --jb-dy) ke liye poori jagah */
+  height: calc(var(--jb-h) + var(--jb-dy) * 4 + 44px);
+  perspective: 1400px;
+  perspective-origin: 50% 45%;
+}
+
+.jb-card {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--jb-h) / 2 + 22px);
+  width: var(--jb-w);
+  height: var(--jb-h);
+  margin-left: calc(var(--jb-w) / -2);
+  margin-top: calc(var(--jb-h) / -2);
+  border-radius: var(--jb-radius);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #101014;
+  box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.8), 0 10px 24px -12px rgba(0, 0, 0, 0.55);
+  transform:
+    translate3d(
+      calc(var(--jb-offset, 0) * var(--jb-dx)),
+      calc(var(--jb-offset, 0) * var(--jb-dy)),
+      calc(var(--jb-offset, 0) * var(--jb-dz) * -1)
+    )
+    rotateZ(calc(var(--jb-offset, 0) * 0.7deg))
+    scale(calc(1 - var(--jb-offset, 0) * 0.04));
+  opacity: calc(1 - var(--jb-offset, 0) * 0.13);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease, box-shadow 0.3s ease;
+  touch-action: pan-y;
+  will-change: transform;
+  cursor: pointer;
+}
+
+.jb-card.is-front {
+  cursor: grab;
+}
+
+.jb-card.is-dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+.jb-card.is-trash {
+  box-shadow: 0 0 0 2px var(--jb-danger), 0 24px 50px -20px rgba(239, 68, 68, 0.55);
+}
+
+.jb-card-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.jb-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.jb-poster-empty {
+  display: block;
+  background: linear-gradient(160deg, #26262f 0%, #121217 100%);
+}
+
+.jb-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.22) 46%, rgba(0, 0, 0, 0) 100%);
+}
+
+.jb-top {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.jb-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  background: var(--jb-ink);
+  color: #0b0b0d;
+  padding: 3px 8px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.jb-badge-accent {
+  background: var(--jb-accent);
+  color: #0b0b0d;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.jb-info {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 12px 12px;
+  pointer-events: none;
+}
+
+.jb-progress {
+  display: block;
+  height: 3px;
+  margin-bottom: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.jb-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--jb-accent);
+}
+
+.jb-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #ffffff;
+}
+
+.jb-meta {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  color: rgba(255, 255, 255, 0.64);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jb-side {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding-right: 4px;
+}
+
+.jb-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.jb-trash {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  border: 2px dashed rgba(255, 255, 255, 0.28);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.62);
+  transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.jb-trash-btn {
+  cursor: pointer;
+}
+
+.jb-trash-btn:hover {
+  border-color: var(--jb-danger);
+  color: var(--jb-danger);
+}
+
+.jb-trash.is-hot {
+  transform: scale(1.22);
+  border-color: var(--jb-danger);
+  color: var(--jb-danger);
+  background: rgba(239, 68, 68, 0.15);
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.35);
+}
+
+.jb-side-label {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--jb-muted);
+  opacity: 0.62;
+  text-align: center;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+.jb-side-label.is-visible {
+  opacity: 1;
+  color: var(--jb-ink);
+}
+
+.jb-hint {
+  margin: 0;
+  padding-top: 4px;
+  text-align: center;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--jb-muted);
+  opacity: 0.55;
+}
+
+@media (max-width: 720px) {
+  .jb {
+    --jb-w: 196px;
+    --jb-h: 274px;
+    --jb-dx: 26px;
+    --jb-dy: 30px;
+    padding: 14px;
+  }
+
+  .jb-body {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .jb-stage {
+    width: 100%;
+    height: calc(var(--jb-h) + var(--jb-dy) * 4 + 36px);
+  }
+
+  .jb-card {
+    top: calc(var(--jb-h) / 2 + 18px);
+  }
+
+  .jb-side {
+    flex-direction: row;
+    gap: 26px;
+    padding: 0 0 4px;
+  }
+
+  .jb-trash {
+    width: 46px;
+    height: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jb-card {
+    transition: opacity 0.2s ease;
+  }
+}

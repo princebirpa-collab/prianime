@@ -11,6 +11,7 @@ import malSearch from "../api-handlers/mal-search.js";
 import reelAnalyzer from "../api-handlers/reel-analyzer.js";
 import referenceMetadata from "../api-handlers/reference-metadata.js";
 import streamToken from "../api-handlers/stream-token.js";
+import tvSeason from "../api-handlers/tv-season.js";
 import videoProvider from "../api-handlers/video-provider.js";
 
 const routes = {
@@ -18,7 +19,7 @@ const routes = {
   "catalog-detail": catalogDetail, "catalog-feed": catalogFeed,
   "catalog-ratings": catalogRatings, health, "mal-search": malSearch,
   "reel-analyzer": reelAnalyzer, "reference-metadata": referenceMetadata,
-  "stream-token": streamToken, "video-provider": videoProvider
+  "stream-token": streamToken, "tv-season": tvSeason, "video-provider": videoProvider
 };
 
 export default async function handler(req, res) {

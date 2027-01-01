@@ -298,7 +298,6 @@ export function useSpotlights({ limit = MAX_ITEMS, enabled = true } = {}) {
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [limit, enabled, nonce]);
 
   const retry = useCallback(() => setNonce((n) => n + 1), []);
