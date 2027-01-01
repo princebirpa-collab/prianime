@@ -6,7 +6,7 @@ import ServerSelector from "@/components/ServerSelector";
 import ScrambledText from "@/components/ScrambledText";
 import { getEpisodeRecord } from "@/player/episodeData";
 import { getAvailableServers } from "@/player/servers";
-import { getContinueWatching, getResumeTarget, mergeCloudContinueWatching, upsertContinueWatching } from "@/player/watchHistory";
+import { getContinueWatching, getResumeTarget, upsertContinueWatching } from "@/player/watchHistory";
 
 const AUDIO_CODES = { hindi: "hin", tamil: "tam", telugu: "tel", bengali: "ben", malayalam: "mal", kannada: "kan", english: "eng", japanese: "jpn", korean: "kor" };
 // Provider origin constants: update THEOG_ORIGIN only if its official embed host changes.
