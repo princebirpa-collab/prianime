@@ -9,6 +9,7 @@ import { listSaved, listProgress, clearProgress } from "@/lib/library";
 import { getProfile } from "@/lib/profile";
 import { communityRequest } from "@/lib/communityApi";
 import { percent, relativeDate } from "@/lib/format";
+import { getContinueWatching, removeContinueWatching } from "@/player/watchHistory";
 
 const TABS = [
   { id: "watchlist", label: "Watchlist", icon: Bookmark },
@@ -21,7 +22,7 @@ const TABS = [
 export default function Library() {
   const [tab, setTab] = useState("watchlist");
   const [saved, setSaved] = useState({ watchlist: [], favorite: [] });
-  const [progress, setProgress] = useState({ video: [], anime: [] });
+  const [progress, setProgress] = useState({ video: [], anime: [], player: [] });
   const [stories, setStories] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -73,7 +74,7 @@ export default function Library() {
       ]),
     ]);
     setSaved({ watchlist, favorite });
-    setProgress({ video: videos, anime });
+    setProgress({ video: videos, anime, player: getContinueWatching().map((row) => ({\n      id: `player_${row.type}_${row.tmdbId}_${row.season || 0}_${row.episode || 0}`,\n      kind: row.type,\n      ref_id: String(row.tmdbId),\n      title: row.title || "Untitled",\n      cover: row.posterPath || "",\n      season: row.season || 1,\n      episode: row.episode || 0,\n      actual_episode: row.episode || 0,\n      position: Number(row.positionSec) || 0,\n      duration: Number(row.durationSec) || 0,\n      updated_date: row.updatedAt || "",\n      serverKey: row.serverKey || "elfura",\n    })) });
     const cloudStories = storySources[0] || [];
     const cloudIds = new Set(cloudStories.map((story) => String(story.id)));
     setStories([...cloudStories, ...(storySources[1] || []).filter((story) => !cloudIds.has(String(story.id)))]);
@@ -119,7 +120,7 @@ export default function Library() {
   });
 
   const grid = saved[tab] || [];
-  const continueRows = tab === "continue" ? [...progress.video, ...progress.anime].sort((a, b) => String(b.updated_date || "").localeCompare(String(a.updated_date || ""))) : tab === "recent" ? progress.anime : [];
+  const continueRows = tab === "continue" ? [...progress.video, ...progress.anime, ...progress.player].sort((a, b) => String(b.updated_date || "").localeCompare(String(a.updated_date || ""))) : tab === "recent" ? progress.anime : [];
 
   return (
     <div className="pb-16">
@@ -222,7 +223,7 @@ export default function Library() {
               {continueRows.map((row) => (
                 <div key={row.id} className="flex items-center gap-3 rounded-xl border border-border/50 bg-card/40 p-3">
                   <Link
-                    to={tab === "continue" ? (row.kind === "anime" ? `/watch?anime=${encodeURIComponent(row.ref_id)}&season=${row.season || 1}&episode=${row.actual_episode || row.episode || 1}` : `/watch/${row.ref_id}`) : `/anime/${row.ref_id}`}
+                    to={tab === "continue" ? (row.kind === "anime" ? `/watch?anime=${encodeURIComponent(row.ref_id)}&season=${row.season || 1}&episode=${row.actual_episode || row.episode || 1}` : row.kind === "movie" || row.kind === "tv" ? `/player?type=${row.kind}&id=${encodeURIComponent(row.ref_id)}&season=${row.season || 1}&episode=${row.episode || 1}&title=${encodeURIComponent(row.title)}&poster=${encodeURIComponent(row.cover || "")}&server=${encodeURIComponent(row.serverKey || "elfura")}` : `/watch/${row.ref_id}`) : `/anime/${row.ref_id}`}
                     className="flex min-w-0 flex-1 items-center gap-3"
                   >
                     <span className="h-14 w-24 shrink-0 overflow-hidden rounded-md bg-muted">
