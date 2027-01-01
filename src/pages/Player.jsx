@@ -4,6 +4,7 @@ import useAnimeSource from "@/components/video/useAnimeSource";
 import { Play, ChevronLeft, ChevronRight, Search, Eye, Zap } from "lucide-react";
 import ServerSelector from "@/components/ServerSelector";
 import EpisodeListing from "@/components/watch/EpisodeListing";
+import { useAnimeDetail } from "@/hooks/useAnime";
 import ScrambledText from "@/components/ScrambledText";
 import { getEpisodeRecord } from "@/player/episodeData";
 import { getAvailableServers } from "@/player/servers";
@@ -48,6 +49,7 @@ export default function Player() {
   const suppliedTmdbId = String(params.get("id") || params.get("tmdbId") || params.get("tmdb") || params.get("tmdb_id") || ((params.get("type") === "movie" || params.get("type") === "tv") && /^[1-9]\d{0,11}$/.test(animeId) ? animeId : "")).trim();
   const hasSuppliedTmdbId = /^[1-9]\d{0,11}$/.test(suppliedTmdbId);
   const animeSource = useAnimeSource(validAnimeId && !hasSuppliedTmdbId ? animeId : "");
+  const { item: airingAnime } = useAnimeDetail(validAnimeId && !hasSuppliedTmdbId ? animeId : "");
   const resolvedType = animeSource.data?.mediaType === "movie" ? "movie" : "tv";
   const type = params.get("type") === "movie" || params.get("type") === "tv"
     ? params.get("type")
@@ -560,7 +562,7 @@ export default function Player() {
           </div>
 
           {type === "tv" && animeId && (
-            <aside className="xl:sticky xl:top-5"><EpisodeListing title={title} season={season || 1} currentEpisode={episode || 1} seasons={[...new Set(animeEpisodes.episodes.map((entry) => entry.season))]} episodes={animeEpisodes.episodes.filter((entry) => entry.season === (season || 1))} providersCount={availableServers.length} language={hostLanguage} loading={animeEpisodes.loading} error={animeEpisodes.error} description={animeSource.data?.description || ""} onChangeSeason={(nextSeason) => updateEpisode(nextSeason, 1)} onSelectEpisode={(nextEpisode) => updateEpisode(season || 1, nextEpisode)} /></aside>
+            <aside className="xl:sticky xl:top-5"><EpisodeListing title={title} season={season || 1} currentEpisode={episode || 1} seasons={[...new Set(animeEpisodes.episodes.map((entry) => entry.season))]} episodes={animeEpisodes.episodes.filter((entry) => entry.season === (season || 1))} providersCount={availableServers.length} language={hostLanguage} loading={animeEpisodes.loading} error={animeEpisodes.error} description={animeSource.data?.description || airingAnime?.description || ""} nextAiring={airingAnime?.nextEpisode?.timeUntilAiring > 0 ? { episode: airingAnime.nextEpisode.episode, airingAt: Date.now() + airingAnime.nextEpisode.timeUntilAiring * 1000 } : null} onChangeSeason={(nextSeason) => updateEpisode(nextSeason, 1)} onSelectEpisode={(nextEpisode) => updateEpisode(season || 1, nextEpisode)} /></aside>
           )}
 
           {type === "tv" && !animeId && (
