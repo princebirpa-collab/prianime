@@ -98,17 +98,31 @@ export default function Library() {
 
   useEffect(() => {
     load();
+    const refresh = () => load();
+    window.addEventListener("pri-player:history-updated", refresh);
+    window.addEventListener("pri-anime:progress-updated", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("pri-player:history-updated", refresh);
+      window.removeEventListener("pri-anime:progress-updated", refresh);
+      window.removeEventListener("storage", refresh);
+    };
   }, [load]);
 
   const removeProgress = async (id) => {
-    const row = [...progress.video, ...progress.anime].find((entry) => entry.id === id);
-    await clearProgress(id, row?.kind, row?.ref_id);
+    const row = [...progress.video, ...progress.anime, ...progress.player].find((entry) => entry.id === id);
+    if (row?.kind === "movie" || row?.kind === "tv") {
+      removeContinueWatching(row.kind, row.ref_id, row.season, row.episode);
+    } else {
+      await clearProgress(id, row?.kind, row?.ref_id);
+    }
     if (row?.kind === "anime" && row?.ref_id) {
       await communityRequest(`/watch-history?profileId=${encodeURIComponent(getProfile().id)}&animeId=${encodeURIComponent(row.ref_id)}`, { method: "DELETE" }).catch(() => {});
     }
     setProgress((prev) => ({
       video: prev.video.filter((row) => row.id !== id),
       anime: prev.anime.filter((row) => row.id !== id),
+      player: prev.player.filter((row) => row.id !== id),
     }));
   };
 
