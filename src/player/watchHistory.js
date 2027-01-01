@@ -1,4 +1,3 @@
-import { deleteWatchProgress } from "@/lib/supabaseSync";
 const STORAGE_KEY = "continueWatching";
 const MAX_ITEMS = 20;
 
