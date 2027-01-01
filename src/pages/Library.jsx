@@ -85,7 +85,8 @@ export default function Library() {
         ref_id: String(row.tmdbId),
         title: row.title || "Untitled",
         cover: row.posterPath || "",
-        season: row.season || 1,
+        // Movie rows: season/episode 0 (raw) — warna removeContinueWatching match nahi karta.
+        season: row.season || 0,
         episode: row.episode || 0,
         actual_episode: row.episode || 0,
         position: Number(row.positionSec) || 0,
