@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import useAnimeSource from "@/components/video/useAnimeSource";
 import { Play, ChevronLeft, ChevronRight, Search, Eye, Zap } from "lucide-react";
 import ServerSelector from "@/components/ServerSelector";
+import EpisodeListing from "@/components/watch/EpisodeListing";
 import ScrambledText from "@/components/ScrambledText";
 import { getEpisodeRecord } from "@/player/episodeData";
 import { getAvailableServers } from "@/player/servers";
@@ -81,6 +82,65 @@ export default function Player() {
   const [playing, setPlaying] = useState(false);
   const [hostLanguage, setHostLanguage] = useState(() => { try { return localStorage.getItem("player:hostLanguage") || "sub"; } catch { return "sub"; } });
   const [episodeSearch, setEpisodeSearch] = useState("");
+  const [animeEpisodes, setAnimeEpisodes] = useState({ episodes: [], loading: false, error: "" });
+  useEffect(() => {
+    if (!animeId || !validAnimeId || type !== "tv") {
+      setAnimeEpisodes({ episodes: [], loading: false, error: "" });
+      return undefined;
+    }
+    const controller = new AbortController();
+    let alive = true;
+    setAnimeEpisodes({ episodes: [], loading: true, error: "" });
+    const normalize = (value) => String(value || "").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const wanted = normalize(title);
+    (async () => {
+      try {
+        const searchUrl = new URL("https://kitsu.io/api/edge/anime");
+        searchUrl.searchParams.set("filter[text]", title);
+        searchUrl.searchParams.set("page[limit]", "10");
+        const response = await fetch(searchUrl, { signal: controller.signal, headers: { Accept: "application/vnd.api+json" } });
+        if (!response.ok) throw new Error("Episode catalogue is temporarily unavailable.");
+        const payload = await response.json();
+        const match = (payload.data || []).find((entry) => {
+          const attrs = entry.attributes || {};
+          return [attrs.canonicalTitle, attrs.titles?.en, attrs.titles?.en_jp, attrs.titles?.ja_jp, attrs.title]
+            .some((candidate) => normalize(candidate) === wanted);
+        });
+        const related = match?.relationships?.episodes?.links?.related;
+        if (!related) throw new Error("No verified episode catalogue was found for this anime.");
+        let nextUrl = new URL(related);
+        const records = [];
+        let pages = 0;
+        while (nextUrl && pages < 10) {
+          const page = await fetch(nextUrl, { signal: controller.signal, headers: { Accept: "application/vnd.api+json" } });
+          if (!page.ok) throw new Error("Could not load the episode list.");
+          const data = await page.json();
+          for (const entry of data.data || []) {
+            const attrs = entry.attributes || {};
+            const number = Number(attrs.number ?? attrs.relativeNumber);
+            if (!Number.isInteger(number) || number < 1) continue;
+            records.push({
+              number,
+              season: Number(attrs.seasonNumber) > 0 ? Number(attrs.seasonNumber) : 1,
+              title: attrs.canonicalTitle || attrs.titles?.en || attrs.titles?.en_jp || attrs.title || "",
+              overview: attrs.synopsis || attrs.description || "",
+              thumbnail: attrs.thumbnail?.original || attrs.thumbnail?.large || attrs.thumbnailImage?.original || attrs.thumbnailImage?.large || "",
+            });
+          }
+          nextUrl = data.links?.next ? new URL(data.links.next, nextUrl) : null;
+          pages += 1;
+        }
+        const episodes = [...new Map(records.map((entry) => [`${entry.season}:${entry.number}`, entry])).values()]
+          .sort((a, b) => a.season - b.season || a.number - b.number);
+        if (!episodes.length) throw new Error("No episode records are available for this anime yet.");
+        if (alive) setAnimeEpisodes({ episodes, loading: false, error: "" });
+      } catch (error) {
+        if (alive && error.name !== "AbortError") setAnimeEpisodes({ episodes: [], loading: false, error: error.message || "Episode list unavailable." });
+      }
+    })();
+    return () => { alive = false; controller.abort(); };
+  }, [animeId, validAnimeId, type, title]);
+
   const [showDescription, setShowDescription] = useState(false);
   const [serverPanelRequest, setServerPanelRequest] = useState(0);
   const [autoNext, setAutoNext] = useState(() => readBool("auto_next", true));
@@ -499,7 +559,11 @@ export default function Player() {
             )}
           </div>
 
-          {type === "tv" && (
+          {type === "tv" && animeId && (
+            <aside className="xl:sticky xl:top-5"><EpisodeListing title={title} season={season || 1} currentEpisode={episode || 1} seasons={[...new Set(animeEpisodes.episodes.map((entry) => entry.season))]} episodes={animeEpisodes.episodes.filter((entry) => entry.season === (season || 1))} providersCount={availableServers.length} language={hostLanguage} loading={animeEpisodes.loading} error={animeEpisodes.error} description={animeSource.data?.description || ""} onChangeSeason={(nextSeason) => updateEpisode(nextSeason, 1)} onSelectEpisode={(nextEpisode) => updateEpisode(season || 1, nextEpisode)} /></aside>
+          )}
+
+          {type === "tv" && !animeId && (
             <aside className="xl:sticky xl:top-5"><section aria-label="Episode listing" className="rounded-[20px] border border-white/10 bg-[#0b0b0b] p-4">
               <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-white/10 bg-[#111] px-3 py-1.5 text-xs text-white/80">S{season} · E{episode}</span><span className="rounded-full border border-white/10 bg-[#111] px-3 py-1.5 text-xs text-white/60">CC Sub</span><button type="button" className="rounded-full border border-white/10 bg-[#111] px-3 py-1.5 text-xs text-white/60">Player: Default ▾</button><label className="rounded-full border border-white/10 bg-[#111] px-3 py-1.5 text-xs text-white/70">S{season} ▾<select aria-label="Season" value={season} onChange={(event) => changeSeason(event.target.value)} className="ml-1 max-w-[75px] bg-transparent text-white outline-none">{Array.from({ length: Math.max(10, season) }, (_, index) => index + 1).map((value) => <option key={value} value={value} className="bg-black">Season {value}</option>)}</select></label></div>
               <h2 className="mt-4 font-serif text-[17px] font-semibold tracking-[.01em] text-white sm:text-[19px]"><ScrambledText duration={0.75} speed={0.3}>{title} Season {season}</ScrambledText></h2>
