@@ -60,6 +60,7 @@ export default function EpisodeListing({
   providersCount = 0,
   dubCodes = [],
   description = "",
+  error = "",
   nextAiring = null,
   loading = false,
   onSelectEpisode,
@@ -282,8 +283,13 @@ export default function EpisodeListing({
         <div className="flex justify-center py-8" role="status" aria-label="Loading episodes">
           <Loader2 className="animate-spin text-muted-foreground" size={22} aria-hidden="true" />
         </div>
+      ) : error ? (
+        <div className="my-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-3 text-xs text-muted-foreground" role="status">
+          <p className="font-semibold text-foreground">Episode list unavailable</p>
+          <p className="mt-1 leading-relaxed">{error}</p>
+        </div>
       ) : total === 0 ? (
-        <p className="py-8 text-center text-xs text-muted-foreground">No episode selected.</p>
+        <p className="py-8 text-center text-xs text-muted-foreground">No verified episode records are available yet.</p>
       ) : filtered.length === 0 ? (
         <p className="py-8 text-center text-xs text-muted-foreground">No episodes found.</p>
       ) : (
