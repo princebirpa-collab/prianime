@@ -7,7 +7,6 @@ import ScrambledText from "@/components/ScrambledText";
 import { getEpisodeRecord } from "@/player/episodeData";
 import { getAvailableServers } from "@/player/servers";
 import { getContinueWatching, getResumeTarget, mergeCloudContinueWatching, upsertContinueWatching } from "@/player/watchHistory";
-import { getWatchProgress, saveWatchProgress } from "@/lib/supabaseSync";
 
 const AUDIO_CODES = { hindi: "hin", tamil: "tam", telugu: "tel", bengali: "ben", malayalam: "mal", kannada: "kan", english: "eng", japanese: "jpn", korean: "kor" };
 // Provider origin constants: update THEOG_ORIGIN only if its official embed host changes.
@@ -135,8 +134,6 @@ export default function Player() {
     && (type !== "tv" || (Number(row.season) === season && Number(row.episode) === episode))
   );
   const resumeSeconds = resumeEntry?.positionSec || 0;
-  const [, setCloudHistoryTick] = useState(0);
-  useEffect(() => { if (!tmdbId || (type !== "movie" && type !== "tv")) return undefined; let alive = true; getWatchProgress(type, tmdbId).then(rows => { if (!alive || !Array.isArray(rows) || !rows.length) return; const relevant = type === "tv" ? rows.filter(row => Number(row.season) === season && Number(row.episode) === episode) : rows; if (relevant.length && mergeCloudContinueWatching(relevant)) setCloudHistoryTick(t => t + 1); }).catch(() => {}); return () => { alive = false; }; }, [type, tmdbId, season, episode]);
   const providerEpisodeRecord = selectedServer?.key === "thugtv"
     ? { ...episodeRecord, thugtvOptions: { ...(episodeRecord.thugtvOptions || {}), server: "citadel" } }
     : episodeRecord;
@@ -155,7 +152,6 @@ export default function Player() {
       type, tmdbId, season, episode, serverKey: selectedServer.key,
       positionSec, durationSec, title, posterPath,
     });
-    saveWatchProgress({ media_type: type, media_id: tmdbId, title, poster_url: posterPath, season: type === "tv" ? season : 1, episode: type === "tv" ? episode : 1, position_seconds: positionSec, duration_seconds: durationSec, completed: durationSec > 0 && positionSec >= durationSec - 15 }).catch(() => {});
   }, [type, tmdbId, season, episode, selectedServer, title, posterPath, resumeSeconds, resumeEntry?.durationSec]);
 
   useEffect(() => {
