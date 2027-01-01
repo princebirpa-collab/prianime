@@ -43,12 +43,11 @@ function airDateLabel(ms) {
  *  - title: series title
  *  - season, currentEpisode: active season + episode identity (matches `episodes[].number`)
  *  - seasons: [1, 2, ...] or [{ season }]
- *  - episodes: [{ number, display?, title, overview?, thumbnail? }] (optional; falls back to totalEpisodes placeholders)
- *  - totalEpisodes: fallback count when `episodes` is empty (default 24)
+ *  - episodes: [{ number, display?, title, overview?, thumbnail? }]. Only real supplied episode records are shown.
  *  - language: "sub" | "dub"
  *  - providersCount: number shown in the "{n} Providers" badge (0 hides it)
  *  - dubCodes: ["TAM", "TEL", ...] language code badges
- *  - description, poster, nextAiring ({ episode, airingAt }), loading
+ *  - description, nextAiring ({ episode, airingAt }), loading
  *  - onSelectEpisode(number), onChangeSeason(season)
  */
 export default function EpisodeListing({
@@ -57,12 +56,10 @@ export default function EpisodeListing({
   currentEpisode = 1,
   seasons = [1],
   episodes,
-  totalEpisodes = 0,
   language = "sub",
   providersCount = 0,
   dubCodes = [],
   description = "",
-  poster = "",
   nextAiring = null,
   loading = false,
   onSelectEpisode,
@@ -93,7 +90,7 @@ export default function EpisodeListing({
       })
       .filter((ep) => Number.isFinite(ep.number) && ep.number > 0)
       .sort((a, b) => a.number - b.number);
-  }, [episodes, totalEpisodes]);
+  }, [episodes]);
 
   const total = list.length;
   const currentIndex = list.findIndex((ep) => Number(ep.number) === Number(currentEpisode));
@@ -293,7 +290,7 @@ export default function EpisodeListing({
         <div ref={listRef} className="mt-3 max-h-[min(60vh,560px)] space-y-2.5 overflow-y-auto pr-1 [scrollbar-width:thin]">
           {filtered.map((ep) => {
             const active = Boolean(current) && ep.number === current.number;
-            const thumb = ep.thumbnail || poster;
+            const thumb = ep.thumbnail;
             const showTitle = ep.title.toLowerCase() !== `episode ${ep.display}`.toLowerCase();
             return (
               <button
