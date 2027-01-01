@@ -356,7 +356,8 @@ export default function AnimeDetail() {
             currentEpisode={selectedEpisode}
             seasons={[...new Set(episodeData.episodes.map((entry) => entry.season))]}
             episodes={episodeData.episodes.filter((entry) => entry.season === episodeSeason)}
-            description={episodeData.error}
+            description=""
+            error={episodeData.error}
             loading={episodeData.loading}
             onChangeSeason={(nextSeason) => {
               setEpisodeSeason(nextSeason);
