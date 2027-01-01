@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   Star, Heart, Bookmark, Loader2, Tv, Clock, CalendarDays, Building2, ExternalLink, Sparkles,
 } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import AnimeRow from "@/components/anime/AnimeRow";
 import AnimeStreamLink from "@/components/anime/AnimeStreamLink";
+import EpisodeListing from "@/components/watch/EpisodeListing";
 import EmptyState from "@/components/common/EmptyState";
 import { useAnimeDetail } from "@/hooks/useAnime";
 import { useWatchlist } from "@/hooks/useWatchlist";
@@ -16,6 +17,7 @@ import AnimeComments from "@/components/supabase/AnimeComments";
 
 export default function AnimeDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { item, loading, error, reload } = useAnimeDetail(id);
   const watchlist = useWatchlist("watchlist");
   const favorites = useWatchlist("favorite");
@@ -23,6 +25,9 @@ export default function AnimeDetail() {
   const [malChecked, setMalChecked] = useState(false);
   const [reference, setReference] = useState(null);
   const [communityRatings, setCommunityRatings] = useState([]);
+  const [episodeData, setEpisodeData] = useState({ episodes: [], loading: false, error: "" });
+  const [episodeSeason, setEpisodeSeason] = useState(1);
+  const [selectedEpisode, setSelectedEpisode] = useState(1);
 
   useEffect(() => {
     if (!item) return;
@@ -49,6 +54,91 @@ export default function AnimeDetail() {
       .catch(() => alive && setMalChecked(true));
     return () => {
       alive = false;
+    };
+  }, [item]);
+
+  useEffect(() => {
+    if (!item) return;
+    const controller = new AbortController();
+    let alive = true;
+    setEpisodeData({ episodes: [], loading: true, error: "" });
+    setEpisodeSeason(1);
+    setSelectedEpisode(1);
+
+    const normalize = (value) => String(value || "")
+      .normalize("NFKD")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+    const wantedTitles = [
+      item.titleRomaji, item.display, item.titleNative,
+      ...(Array.isArray(item.titleAliases) ? item.titleAliases : []),
+    ].map(normalize).filter(Boolean);
+
+    (async () => {
+      try {
+        const searchTitle = item.titleRomaji || item.display;
+        const searchUrl = new URL("https://kitsu.io/api/edge/anime");
+        searchUrl.searchParams.set("filter[text]", searchTitle);
+        searchUrl.searchParams.set("page[limit]", "10");
+        const searchResponse = await fetch(searchUrl, { signal: controller.signal, headers: { Accept: "application/vnd.api+json" } });
+        if (!searchResponse.ok) throw new Error("Episode catalogue is temporarily unavailable.");
+        const searchData = await searchResponse.json();
+        const matches = Array.isArray(searchData.data) ? searchData.data : [];
+        const match = matches.find((entry) => {
+          const attrs = entry.attributes || {};
+          const titles = attrs.titles || {};
+          const candidateTitles = [
+            attrs.canonicalTitle, attrs.titles?.en, attrs.titles?.en_jp,
+            attrs.titles?.ja_jp, attrs.title,
+          ].map(normalize).filter(Boolean);
+          return candidateTitles.some((candidate) => wantedTitles.includes(candidate));
+        });
+        const episodesUrl = match?.relationships?.episodes?.links?.related;
+        if (!episodesUrl) throw new Error("No verified episode catalogue was found for this anime.");
+        let nextUrl = new URL(episodesUrl);
+        const records = [];
+        let pages = 0;
+        while (nextUrl && pages < 10) {
+          const response = await fetch(nextUrl, { signal: controller.signal, headers: { Accept: "application/vnd.api+json" } });
+          if (!response.ok) throw new Error("Could not load the episode list.");
+          const payload = await response.json();
+          for (const entry of payload.data || []) {
+            const attrs = entry.attributes || {};
+            const number = Number(attrs.number ?? attrs.relativeNumber);
+            if (!Number.isInteger(number) || number < 1) continue;
+            const thumbnail = attrs.thumbnail?.original || attrs.thumbnail?.large
+              || attrs.thumbnailImage?.original || attrs.thumbnailImage?.large || "";
+            records.push({
+              number,
+              season: Number(attrs.seasonNumber) > 0 ? Number(attrs.seasonNumber) : 1,
+              title: attrs.canonicalTitle || attrs.titles?.en || attrs.titles?.en_jp || attrs.title || "",
+              overview: attrs.synopsis || attrs.description || "",
+              thumbnail,
+            });
+          }
+          const next = payload.links?.next;
+          nextUrl = next ? new URL(next, nextUrl) : null;
+          pages += 1;
+        }
+        const unique = [...new Map(records.map((entry) => [`${entry.season}:${entry.number}`, entry])).values()]
+          .sort((a, b) => a.season - b.season || a.number - b.number);
+        if (!unique.length) throw new Error("No episode records are available for this anime yet.");
+        if (alive) {
+          setEpisodeData({ episodes: unique, loading: false, error: "" });
+          setEpisodeSeason(unique[0].season);
+          setSelectedEpisode(unique[0].number);
+        }
+      } catch (error) {
+        if (error.name !== "AbortError" && alive) {
+          setEpisodeData({ episodes: [], loading: false, error: error.message || "Episode list unavailable." });
+        }
+      }
+    })();
+
+    return () => {
+      alive = false;
+      controller.abort();
     };
   }, [item]);
 
@@ -145,7 +235,7 @@ export default function AnimeDetail() {
                 </div>
               )}
               <div className="mt-6 flex flex-wrap items-center gap-2">
-<AnimeStreamLink anime={item} />
+<AnimeStreamLink anime={item} season={episodeSeason} episode={selectedEpisode} />
                 <button
                   type="button"
                   onClick={() => watchlist.toggle(item)}
@@ -257,6 +347,36 @@ export default function AnimeDetail() {
           </div>
         </div>
       </div>
+
+      {episodeData.loading || episodeData.episodes.length > 0 || episodeData.error ? (
+        <section className="mx-auto w-full max-w-[1600px] px-4 pt-12 sm:px-6 lg:px-10">
+          <EpisodeListing
+            title={item.display}
+            season={episodeSeason}
+            currentEpisode={selectedEpisode}
+            seasons={[...new Set(episodeData.episodes.map((entry) => entry.season))]}
+            episodes={episodeData.episodes.filter((entry) => entry.season === episodeSeason)}
+            description={episodeData.error}
+            loading={episodeData.loading}
+            onChangeSeason={(nextSeason) => {
+              setEpisodeSeason(nextSeason);
+              const first = episodeData.episodes.find((entry) => entry.season === nextSeason);
+              if (first) setSelectedEpisode(first.number);
+            }}
+            onSelectEpisode={(number) => {
+              setSelectedEpisode(number);
+              const params = new URLSearchParams({
+                anime: String(item.id),
+                title: item.display || item.titleRomaji || "Anime",
+                poster: item.cover || "",
+                season: String(episodeSeason),
+                episode: String(number),
+              });
+              navigate(`/player?${params.toString()}`);
+            }}
+          />
+        </section>
+      ) : null}
 
       {item.characters?.length > 0 && (
         <section className="mx-auto w-full max-w-[1600px] px-4 pt-12 sm:px-6 lg:px-10">
