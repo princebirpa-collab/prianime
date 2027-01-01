@@ -327,14 +327,14 @@ export default function EpisodeListing({
                   }}
                   className={\`group relative block w-full overflow-hidden rounded-[12px] border text-left transition-all \${active ? "border-white/30 ring-1 ring-white/10" : "border-white/10 hover:border-white/25"}\`}
                 >
-                  <span className="relative block min-h-[100px] w-full">
+                  <span className="relative block aspect-video w-full">
                     {thumb ? (
                       <img src={thumb} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-70 brightness-95 transition-opacity group-hover:opacity-80" />
                     ) : (
                       <span className="absolute inset-0 bg-gradient-to-br from-white/10 to-card" aria-hidden="true" />
                     )}
                     <span className="absolute inset-0 bg-gradient-to-r from-background/80 via-background/40 to-background/10" aria-hidden="true" />
-                    <span className="relative flex items-start justify-between gap-2 p-3.5">
+                    <span className="relative flex h-full items-start justify-between gap-2 p-3.5">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-bold text-foreground">
                           Episode {ep.display}{showTitle ? \` - \${ep.title}\` : ""}
