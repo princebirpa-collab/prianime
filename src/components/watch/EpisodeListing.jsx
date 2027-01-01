@@ -74,12 +74,8 @@ export default function EpisodeListing({
   const [now, setNow] = useState(() => Date.now());
 
   const list = useMemo(() => {
-    const source = Array.isArray(episodes) && episodes.length
-      ? episodes
-      : Array.from({ length: Math.max(1, Number(totalEpisodes) || 24) }, (_, index) => {
-          const number = index + 1;
-          return { number, display: number, title: `Episode ${number}` };
-        });
+    // Never fabricate placeholder episodes: show only the confirmed API episode records.
+    const source = Array.isArray(episodes) ? episodes : [];
 
     return source
       .map((ep, index) => {
