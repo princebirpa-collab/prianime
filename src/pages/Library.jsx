@@ -74,9 +74,24 @@ export default function Library() {
       ]),
     ]);
     setSaved({ watchlist, favorite });
-    setProgress({ video: videos, anime, player: getContinueWatching().map((row) => ({\n      id: `player_${row.type}_${row.tmdbId}_${row.season || 0}_${row.episode || 0}`,\n      kind: row.type,\n      ref_id: String(row.tmdbId),\n      title: row.title || "Untitled",\n      cover: row.posterPath || "",\n      season: row.season || 1,\n      episode: row.episode || 0,\n      actual_episode: row.episode || 0,\n      position: Number(row.positionSec) || 0,\n      duration: Number(row.durationSec) || 0,\n      updated_date: row.updatedAt || "",\n      serverKey: row.serverKey || "elfura",\n    })) });
-    const cloudStories = storySources[0] || [];
-    const cloudIds = new Set(cloudStories.map((story) => String(story.id)));
+    setProgress({
+      video: videos,
+      anime,
+      player: getContinueWatching().map((row) => ({
+        id: `player_${row.type}_${row.tmdbId}_${row.season || 0}_${row.episode || 0}`,
+        kind: row.type,
+        ref_id: String(row.tmdbId),
+        title: row.title || "Untitled",
+        cover: row.posterPath || "",
+        season: row.season || 1,
+        episode: row.episode || 0,
+        actual_episode: row.episode || 0,
+        position: Number(row.positionSec) || 0,
+        duration: Number(row.durationSec) || 0,
+        updated_date: row.updatedAt || "",
+        serverKey: row.serverKey || "elfura",
+      })),
+    });
     setStories([...cloudStories, ...(storySources[1] || []).filter((story) => !cloudIds.has(String(story.id)))]);
     setLoading(false);
   }, []);
