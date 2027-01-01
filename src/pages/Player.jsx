@@ -9,6 +9,8 @@ import { useTvSeason, useTvSeasons } from "@/hooks/useTvSeason";
 import { getEpisodeRecord } from "@/player/episodeData";
 import { getAvailableServers } from "@/player/servers";
 import { getContinueWatching, getResumeTarget, upsertContinueWatching } from "@/player/watchHistory";
+import { listProgress, mergeCloudProgress } from "@/lib/library";
+import { getWatchProgress } from "@/lib/supabaseSync";
 
 const AUDIO_CODES = { hindi: "hin", tamil: "tam", telugu: "tel", bengali: "ben", malayalam: "mal", kannada: "kan", english: "eng", japanese: "jpn", korean: "kor" };
 // Provider origin constants: update THEOG_ORIGIN only if its official embed host changes.
@@ -49,6 +51,12 @@ export default function Player() {
   const suppliedTmdbId = String(params.get("id") || params.get("tmdbId") || params.get("tmdb") || params.get("tmdb_id") || ((params.get("type") === "movie" || params.get("type") === "tv") && /^[1-9]\d{0,11}$/.test(animeId) ? animeId : "")).trim();
   const hasSuppliedTmdbId = /^[1-9]\d{0,11}$/.test(suppliedTmdbId);
   const animeSource = useAnimeSource(validAnimeId && !hasSuppliedTmdbId ? animeId : "");
+  const hasAnimeHistoryKey = Boolean(validAnimeId && !hasSuppliedTmdbId);
+  const [animeResumeState, setAnimeResumeState] = useState({ id: "", row: null, pending: hasAnimeHistoryKey });
+  // Stale row (pichle anime ka) ignore karo; jab tak is animeId ki legacy
+  // history load na ho, history save ko gate karo.
+  const animeResumeReady = !hasAnimeHistoryKey || (animeResumeState.id === animeId && !animeResumeState.pending);
+  const animeResumeRow = hasAnimeHistoryKey && animeResumeState.id === animeId ? animeResumeState.row : null;
   const resolvedType = animeSource.data?.mediaType === "movie" ? "movie" : "tv";
   const type = params.get("type") === "movie" || params.get("type") === "tv"
     ? params.get("type")
@@ -56,8 +64,23 @@ export default function Player() {
   const resolvedTmdbId = String(hasSuppliedTmdbId ? suppliedTmdbId : animeSource.data?.tmdbId || "").trim();
   const directAniListId = !hasSuppliedTmdbId && /^[1-9]\d{0,8}$/.test(animeId) ? animeId : "";
   const tmdbId = resolvedTmdbId || (directAniListId ? "anilist-" + directAniListId : "");
-  const season = type === "tv" ? positive(params.get("season"), positive(animeSource.data?.season, 1)) : 0;
-  const episode = type === "tv" ? positive(params.get("episode"), Math.max(1, 1 + (Number(animeSource.data?.episodeOffset) || 0))) : 0;
+  const offsetDefaultEpisode = Math.max(1, 1 + (Number(animeSource.data?.episodeOffset) || 0));
+  // "Jahan chhoda wahan se continue": URL me episode/season na ho to us title ki
+  // last watched history se episode/season lo (movie ki position niche
+  // resumeSeconds se iframe URL me lagti hai).
+  const historyResume = tmdbId
+    ? getContinueWatching().find((row) => row.type === type && String(row.tmdbId) === tmdbId) || null
+    : null;
+  const fallbackSeason = positive(historyResume?.season, positive(animeResumeRow?.season, positive(animeSource.data?.season, 1)));
+  const season = type === "tv" ? positive(params.get("season"), fallbackSeason) : 0;
+  const seasonHistory = historyResume && Number(historyResume.season) === season ? historyResume : null;
+  const seasonAnime = animeResumeRow && Number(animeResumeRow.season) === season ? animeResumeRow : null;
+  const fallbackEpisode = seasonHistory
+    ? positive(seasonHistory.episode, 1)
+    : seasonAnime
+      ? positive(seasonAnime.actual_episode || seasonAnime.episode, 1)
+      : offsetDefaultEpisode;
+  const episode = type === "tv" ? positive(params.get("episode"), fallbackEpisode) : 0;
   const title = params.get("title") || "PRI-ANI-ANIME";
   const posterPath = params.get("poster") || "";
   // Optional episode-specific artwork map: { episodes: { "1": "https://...jpg", "2": "https://...jpg" } }.
@@ -115,6 +138,37 @@ export default function Player() {
   }, [tvMetaQuery.data, season]);
   const listingTitle = title && title !== "PRI-ANI-ANIME" ? title : (tvMetaQuery.data?.title || title);
   const listingDescription = tvMetaQuery.data?.overview || tvSeasonQuery.data?.overview || animeSource.data?.description || "";
+  // History/Continue Watching me anime links (bina title/poster params) ke liye
+  // bhi asli title + poster save ho — placeholder "PRI-ANI-ANIME" nahi.
+  const savedTitle = (title && title !== "PRI-ANI-ANIME" ? title : "") || tvMetaQuery.data?.title || "Untitled";
+  const savedPoster = posterPath || tvMetaQuery.data?.poster || "";
+
+  // Legacy anime history rows (useAnimePlayback wale `kind: "anime"` rows) ka
+  // episode/position fallback, taaki purani history bhi wahin se resume ho.
+  useEffect(() => {
+    if (!hasAnimeHistoryKey) {
+      setAnimeResumeState({ id: "", row: null, pending: false });
+      return undefined;
+    }
+    let alive = true;
+    setAnimeResumeState({ id: animeId, row: null, pending: true });
+    (async () => {
+      const localRows = await listProgress("anime").catch(() => []);
+      if (!alive) return;
+      const local = localRows.find((row) => String(row.ref_id) === String(animeId)) || null;
+      setAnimeResumeState({ id: animeId, row: local, pending: false });
+      if (local) return;
+      // Local me row nahi mili (naya device): Supabase se pull karke try karo.
+      const cloudRows = await getWatchProgress("anime", animeId).catch(() => []);
+      if (!alive || !cloudRows.length) return;
+      mergeCloudProgress(cloudRows);
+      const merged = await listProgress("anime").catch(() => []);
+      if (!alive) return;
+      const next = merged.find((row) => String(row.ref_id) === String(animeId)) || null;
+      if (next) setAnimeResumeState((prev) => (prev.id === animeId ? { id: animeId, row: next, pending: false } : prev));
+    })();
+    return () => { alive = false; };
+  }, [animeId, hasAnimeHistoryKey]);
 
   const [serverKey, setServerKey] = useState(() => {
     const requested = params.get("server");
@@ -176,7 +230,16 @@ export default function Player() {
     row.type === type && String(row.tmdbId) === tmdbId
     && (type !== "tv" || (Number(row.season) === season && Number(row.episode) === episode))
   );
-  const resumeSeconds = resumeEntry?.positionSec || 0;
+  const legacyAnimeMatch = animeResumeRow
+    && (type !== "tv" || (Number(animeResumeRow.season) === season && Number(animeResumeRow.actual_episode || animeResumeRow.episode) === episode))
+    ? animeResumeRow
+    : null;
+  const legacyAnimePosition = Number(legacyAnimeMatch?.position) || 0;
+  const legacyAnimeDuration = Number(legacyAnimeMatch?.duration) || 0;
+  const legacyAnimeResume = legacyAnimePosition > 0
+    && !(legacyAnimeDuration > 0 && legacyAnimeDuration - legacyAnimePosition <= 10)
+    ? legacyAnimePosition : 0;
+  const resumeSeconds = resumeEntry?.positionSec || legacyAnimeResume;
   const providerEpisodeRecord = selectedServer?.key === "thugtv"
     ? { ...episodeRecord, thugtvOptions: { ...(episodeRecord.thugtvOptions || {}), server: "citadel" } }
     : episodeRecord;
@@ -189,13 +252,13 @@ export default function Player() {
     return url.href;
   }, [rawPlayerUrl, resumeSeconds, selectedServer]);
 
-  const saveHistory = useCallback((positionSec = (positionRef.current || resumeSeconds), durationSec = (durationRef.current || resumeEntry?.durationSec || 0)) => {
-    if (!tmdbId || !selectedServer) return;
+  const saveHistory = useCallback((positionSec = (positionRef.current || resumeSeconds), durationSec = (durationRef.current || resumeEntry?.durationSec || legacyAnimeDuration || 0)) => {
+    if (!tmdbId || !selectedServer || !animeResumeReady) return;
     upsertContinueWatching({
       type, tmdbId, season, episode, serverKey: selectedServer.key,
-      positionSec, durationSec, title, posterPath,
+      positionSec, durationSec, title: savedTitle, posterPath: savedPoster,
     });
-  }, [type, tmdbId, season, episode, selectedServer, title, posterPath, resumeSeconds, resumeEntry?.durationSec]);
+  }, [type, tmdbId, season, episode, selectedServer, savedTitle, savedPoster, resumeSeconds, resumeEntry?.durationSec, legacyAnimeDuration, animeResumeReady]);
 
   useEffect(() => {
     if (!selectedServer) return;
@@ -406,7 +469,7 @@ export default function Player() {
     upsertContinueWatching({
       type: "tv", tmdbId, season: nextSeason, episode: nextEpisode,
       serverKey: nextServerKey, positionSec: 0, durationSec: 0,
-      title, posterPath,
+      title: savedTitle, posterPath: savedPoster,
     });
   };
 
@@ -423,7 +486,7 @@ export default function Player() {
     upsertContinueWatching({
       type, tmdbId, season, episode, serverKey: key,
       positionSec: positionRef.current, durationSec: durationRef.current,
-      title, posterPath,
+      title: savedTitle, posterPath: savedPoster,
     });
   };
 
@@ -545,7 +608,7 @@ export default function Player() {
                 language={hostLanguage === "dub" ? "dub" : "sub"}
                 providersCount={availableServers.length}
                 description={listingDescription}
-                poster={episodeRecord.backdrop || posterPath}
+                poster={episodeRecord.backdrop || posterPath || tvMetaQuery.data?.poster || animeSource.data?.cover || animeSource.data?.poster || ""}
                 loading={tvSeasonQuery.isPending && !seasonEpisodes.length}
                 onSelectEpisode={(nextEpisodeNumber) => updateEpisode(season, nextEpisodeNumber)}
                 onChangeSeason={changeSeason}
