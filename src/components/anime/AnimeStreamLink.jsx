@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Play } from "lucide-react";
 
-export default function AnimeStreamLink({ anime }) {
+export default function AnimeStreamLink({ anime, season = 1, episode = 1 }) {
   const navigate = useNavigate();
   const animeId = String(anime?.id || "");
   const validCatalogueId = /^(?:[1-9]\d{0,8}|mal-[1-9]\d{0,11}|kitsu-[1-9]\d{0,11})$/.test(animeId);
@@ -12,6 +12,8 @@ export default function AnimeStreamLink({ anime }) {
       anime: animeId,
       title: anime.display || anime.titleRomaji || "Anime",
       poster: anime.cover || "",
+      season: String(Math.max(1, Number(season) || 1)),
+      episode: String(Math.max(1, Number(episode) || 1)),
     });
     navigate(`/player?${params.toString()}`);
   };
