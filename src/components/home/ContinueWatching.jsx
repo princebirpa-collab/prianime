@@ -24,7 +24,8 @@ function playerProgress(row) {
     kind: "player", type: row.type, tmdbId: row.tmdbId, serverKey: row.serverKey,
     ref_id: String(row.tmdbId), title: row.title, cover: row.posterPath,
     episode: Number(row.episode) || 0, actual_episode: Number(row.episode) || 0,
-    season: Number(row.season) || 1, position: Number(row.positionSec) || 0,
+    // Movie rows me season/episode 0 rehte hain — raw rakho taaki removeContinueWatching match kare.
+    season: Number(row.season) || 0, position: Number(row.positionSec) || 0,
     duration: Number(row.durationSec) || 0, updated_date: row.updatedAt,
   };
 }
