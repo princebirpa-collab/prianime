@@ -1,9 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { getProfile } from "@/lib/profile";
-import { listProgress, saveProgress, recordAnimeView } from "@/lib/library";\nimport { getWatchProgress } from "@/lib/supabaseSync";
-import { communityRequest } from "@/lib/communityApi";
+import { listProgress, saveProgress } from "@/lib/library";
+import { getWatchProgress } from "@/lib/supabaseSync";
+import { syncWatchHistory } from "@/lib/watchHistorySync";
 import { buildVidstuckUrl } from "@/components/video/vidstuckUrls";
 
 function coordinate(value, min) {
@@ -25,38 +26,30 @@ export default function useAnimePlayback(anime, match) {
   const lastSaved = useRef(0);
   const ownerRef = getProfile().id;
 
-  // Record the title as soon as its watch page opens. This makes Recently
-  // viewed reliable even when an embedded provider does not send time updates.
-  useEffect(() => {
-    if (!anime?.id) return;
-    recordAnimeView(anime).catch(() => {});
-  }, [anime?.id]);
-
   const history = useQuery({
     queryKey: ["anime-playback-resume", anime.id, ownerRef],
     queryFn: async () => {
-      const [localRows, cloudRows, supabaseRows] = await Promise.all([
+      const [localRows, cloudRows] = await Promise.all([
         listProgress("anime").catch(() => []),
-        communityRequest(`/watch-history?profileId=${encodeURIComponent(ownerRef)}`)
-          .then((data) => (data.history || []).map((row) => ({
-            id: `cloud_${row.anime_id}`,
-            owner_ref: ownerRef,
-            kind: "anime",
-            ref_id: String(row.anime_id),
-            title: row.title,
-            cover: row.cover,
-            episode: row.episode,
-            actual_episode: row.episode,
-            season: row.season,
-            position: Number(row.position) || 0,
-            duration: Number(row.duration) || 0,
-            link: row.link,
-            updated_date: row.updated_at,
-          })))
-          .catch(() => []),
+        getWatchProgress("anime", anime.id).catch(() => []),
       ]);
+      const supabaseRows = cloudRows.map((row) => ({
+        id: `supabase_${row.media_id}_${row.season}_${row.episode}`,
+        owner_ref: ownerRef,
+        kind: "anime",
+        ref_id: String(row.media_id),
+        title: row.title || anime.display || "",
+        cover: row.poster_url || anime.cover || "",
+        episode: Number(row.episode) || 1,
+        actual_episode: Number(row.episode) || 1,
+        season: Number(row.season) || 1,
+        position: Number(row.position_seconds) || 0,
+        duration: Number(row.duration_seconds) || 0,
+        link: `/watch?anime=${encodeURIComponent(String(row.media_id))}&season=${Number(row.season) || 1}&episode=${Number(row.episode) || 1}`,
+        updated_date: row.updated_at || "",
+      }));
       const local = localRows.find((entry) => String(entry.ref_id) === String(anime.id));
-      const cloud = cloudRows.find((entry) => String(entry.ref_id) === String(anime.id));
+      const cloud = supabaseRows.find((entry) => String(entry.ref_id) === String(anime.id));
       return newestRow([local, cloud]);
     },
     retry: false, staleTime: 0, gcTime: 0, refetchOnWindowFocus: true,
@@ -65,16 +58,7 @@ export default function useAnimePlayback(anime, match) {
   const save = useMutation({
     mutationFn: async (entry) => {
       const local = await saveProgress(entry);
-      try {
-        await communityRequest("/watch-history", { method: "POST", body: {
-          profileId: ownerRef, displayName: getProfile().name, animeId: String(anime.id),
-          title: anime.display, cover: anime.cover || "", season: entry.season,
-          episode: entry.actualEpisode, position: entry.position,
-          duration: entry.duration, link: entry.link,
-        }});
-      } catch {
-        // Device-local history remains available when the cloud API is offline.
-      }
+      await syncWatchHistory({ push: true, pull: false });
       return local;
     },
   });

@@ -1,5 +1,5 @@
 import { useEffect,useState } from "react";
-import { MessageCircle, Send, ThumbsDown, ThumbsUp, Flame, Heart, Laugh, Sparkles } from "lucide-react";
+import { MessageCircle, Send, Sparkles } from "lucide-react";
 import { COMMENT_REACTIONS,getComments,postComment,toggleCommentReaction } from "@/lib/supabaseSync";
 import { isSupabaseConfigured } from "@/lib/supabaseClient";
 const reactionLabel=r=>r==="like"?"👍 Like":r==="dislike"?"👎 Dislike":r;

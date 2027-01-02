@@ -1,4 +1,6 @@
 import { getProfile } from "@/lib/profile";
+import { isSupabaseConfigured } from "@/lib/supabaseClient";
+import { currentUser, getMyWatchlist, addToWatchlist, removeFromWatchlist } from "@/lib/supabaseSync";
 
 const PROGRESS_KEY = "pri-anime:watch-progress:v1";
 const SAVED_KEY = "pri-anime:saved-library:v1";
@@ -94,27 +96,61 @@ function localRowsFor(kind) {
     .sort((a, b) => String(b.updated_date || "").localeCompare(String(a.updated_date || "")));
 }
 
-// Watchlist and favorites are device-local; no Base44 service is required.
+// Signed-in watchlists use Supabase; favorites remain local until a dedicated
+// favorites table is added. Guests retain their existing device-local library.
 export async function listSaved(kind) {
+  if (kind === "watchlist" && isSupabaseConfigured) {
+    const user = await currentUser();
+    if (user) {
+      const cloudRows = await getMyWatchlist();
+      return cloudRows.map((row) => ({
+        id: `cloud_saved_${row.media_type}_${row.media_id}`,
+        owner_ref: user.id,
+        kind,
+        anime_id: String(row.media_id),
+        title: row.title || "",
+        cover: row.poster_url || "",
+        status: row.status || "plan_to_watch",
+        created_date: row.added_at || "",
+      }));
+    }
+  }
   return readRows(SAVED_KEY)
     .filter((row) => row.owner_ref === owner() && row.kind === kind)
     .sort((a, b) => String(b.created_date || "").localeCompare(String(a.created_date || "")));
 }
 
 export async function toggleSaved(anime, kind) {
+  const animeId = String(anime.id ?? anime.anime_id ?? "");
+  if (kind === "watchlist" && isSupabaseConfigured) {
+    const user = await currentUser();
+    if (user) {
+      const existing = (await getMyWatchlist()).find((row) => String(row.media_id) === animeId && row.media_type === "anime");
+      if (existing) {
+        await removeFromWatchlist("anime", animeId);
+        return false;
+      }
+      await addToWatchlist({
+        media_type: "anime",
+        media_id: animeId,
+        title: anime.display || anime.title || "",
+        poster_url: anime.cover || "",
+        status: "plan_to_watch",
+      });
+      return true;
+    }
+  }
+
   const profileId = owner();
   const rows = readRows(SAVED_KEY);
-  const animeId = String(anime.id ?? anime.anime_id ?? "");
   const index = rows.findIndex(
     (row) => row.owner_ref === profileId && row.kind === kind && String(row.anime_id) === animeId
   );
-
   if (index >= 0) {
     rows.splice(index, 1);
     writeRows(SAVED_KEY, rows);
     return false;
   }
-
   rows.push({
     id: `local_saved_${profileId}_${kind}_${animeId}`,
     owner_ref: profileId,

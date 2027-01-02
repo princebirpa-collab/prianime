@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Activity, BadgeCheck, Cloud, Film, ImagePlus, LogIn, LogOut, RefreshCw, Save, ShieldCheck, UserRound, UserPlus, Upload, X } from "lucide-react";
+import { Activity, BadgeCheck, Cloud, Film, ImagePlus, LogIn, LogOut, RefreshCw, Save, ShieldCheck, UserRound, UserPlus, Upload } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "@/lib/supabaseClient";
 import { currentUser, getMyProfile, saveMyProfile, uploadProfileMedia, getMyWatchProgress, getMyWatchlist } from "@/lib/supabaseSync";
 
@@ -8,7 +8,7 @@ const actionClass = "inline-flex items-center justify-center gap-2 rounded-xl px
 
 export default function AccountSyncPanel() {
  const [user,setUser]=useState(null),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[name,setName]=useState(""),[busy,setBusy]=useState(false),[status,setStatus]=useState(""),[counts,setCounts]=useState(null),[avatarFile,setAvatarFile]=useState(null),[bannerFile,setBannerFile]=useState(null),[avatarPreview,setAvatarPreview]=useState(""),[bannerPreview,setBannerPreview]=useState("");
- const refresh=async()=>{const u=await currentUser();setUser(u);if(u){const p=await getMyProfile();setName(p?.display_name||u.user_metadata?.display_name||"");setAvatarPreview(p?.avatar_url||"");setBannerPreview(p?.banner_video_url||"");}};
+ const refresh=async()=>{const u=await currentUser();setUser(u);if(u){let p=await getMyProfile();if(!p){p=await saveMyProfile({display_name:u.user_metadata?.display_name||u.email?.split("@")[0]||"Anime viewer"});}setName(p?.display_name||u.user_metadata?.display_name||"");setAvatarPreview(p?.avatar_url||"");setBannerPreview(p?.banner_video_url||"");}};
  useEffect(()=>{if(!isSupabaseConfigured){setStatus("Supabase keys are missing in this deployment.");return;}refresh().catch(e=>setStatus(e.message));const {data}=supabase.auth.onAuthStateChange(()=>refresh().catch(e=>setStatus(e.message)));return()=>data.subscription.unsubscribe();},[]);
  useEffect(()=>{if(!avatarFile)return;const u=URL.createObjectURL(avatarFile);setAvatarPreview(u);return()=>URL.revokeObjectURL(u);},[avatarFile]);
  useEffect(()=>{if(!bannerFile)return;const u=URL.createObjectURL(bannerFile);setBannerPreview(u);return()=>URL.revokeObjectURL(u);},[bannerFile]);

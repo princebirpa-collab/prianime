@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Chat, Channel, ChannelList, Window, ChannelHeader, MessageList, MessageComposer, Thread, useCreateChatClient } from "stream-chat-react";
-import { MessageCircle, Users, Hash, ShieldCheck, LoaderCircle, House, Search, ChartNoAxesColumn, Activity, UserRound } from "lucide-react";
+import { ShieldCheck, LoaderCircle, House, Search, ChartNoAxesColumn, Activity, UserRound } from "lucide-react";
 import "stream-chat-react/dist/css/index.css";
 import "./stream-community.css";
 import { useProfile } from "@/lib/profile";

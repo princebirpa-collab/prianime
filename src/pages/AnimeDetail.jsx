@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
-  Star, Heart, Bookmark, Loader2, Tv, Clock, CalendarDays, Building2, ExternalLink, Sparkles,
+  Star, Heart, Bookmark, Loader2, ExternalLink, Sparkles,
 } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import AnimeRow from "@/components/anime/AnimeRow";
@@ -10,7 +10,6 @@ import EpisodeListing from "@/components/watch/EpisodeListing";
 import EmptyState from "@/components/common/EmptyState";
 import { useAnimeDetail } from "@/hooks/useAnime";
 import { useWatchlist } from "@/hooks/useWatchlist";
-import { recordAnimeView } from "@/lib/library";
 import { fetchMalRating } from "@/lib/animeApi";
 import { seasonLabel } from "@/lib/format";
 import AnimeComments from "@/components/supabase/AnimeComments";
@@ -32,10 +31,10 @@ export default function AnimeDetail() {
   const [aiExplanation, setAiExplanation] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState("");
+  const [detailTab, setDetailTab] = useState("overview");
 
   useEffect(() => {
     if (!item) return;
-    recordAnimeView(item);
     let alive = true;
     setMalChecked(false);
     setReference(null);
@@ -197,295 +196,91 @@ export default function AnimeDetail() {
   const savedHere = watchlist.isSaved(item.id);
   const favorited = favorites.isSaved(item.id);
 
+  const seasons = [...new Set(episodeData.episodes.map((entry) => entry.season))];
+  const currentSeasonCount = episodeData.episodes.filter((entry) => entry.season === episodeSeason).length;
+
   return (
-    <article className="pb-16">
-      <div className="relative">
-        <div className="absolute inset-0 -z-10 h-[420px] overflow-hidden">
-          <Image src={item.banner || item.cover} alt="" className="h-full w-full object-cover opacity-40" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-background/40" />
+    <article className="min-h-screen bg-[#080808] pb-16 font-mono text-[#f2f2f2]">
+      <section className="relative isolate min-h-[520px] overflow-hidden border-b border-white/10">
+        <div className="absolute inset-0 -z-20">
+          <Image src={item.banner || item.cover} alt="" className="h-full w-full object-cover opacity-35" />
         </div>
-
-        <div className="mx-auto w-full max-w-[1600px] px-4 pt-10 sm:px-6 lg:px-10">
-          <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
-            <div className="relative mx-auto w-[200px] overflow-hidden rounded-2xl border border-border/60 shadow-2xl sm:w-[240px] lg:mx-0 lg:w-full">
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black via-black/75 to-black/35" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#080808] via-transparent to-black/40" />
+        <div className="mx-auto flex max-w-[1500px] justify-between px-5 pt-7 sm:px-8 lg:px-12">
+          <span className="text-[10px] font-bold tracking-[.32em] text-white/75">PRI-ANIME</span>
+          <span className="text-[9px] tracking-[.2em] text-white/35">ANIME / DETAILS / {String(item.id)}</span>
+        </div>
+        <div className="mx-auto grid max-w-[1500px] items-end gap-8 px-5 pb-12 pt-16 sm:px-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-16 lg:px-12 lg:pb-16 lg:pt-20">
+          <div className="order-2 min-w-0 lg:order-1">
+            <p className="text-[10px] font-bold uppercase tracking-[.24em] text-white/45">{item.format?.replace(/_/g, " ") || "Anime"} <span className="px-2 text-white/20">/</span> {seasonLabel(item.season, item.seasonYear)}</p>
+            <h1 className="mt-4 max-w-4xl text-4xl font-bold leading-[1.04] tracking-[-.04em] text-white sm:text-6xl lg:text-7xl">{item.display}</h1>
+            {item.titleRomaji && item.titleRomaji !== item.display && <p className="mt-3 text-xs tracking-wide text-white/45">{item.titleRomaji}</p>}
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-[10px] tracking-[.12em] text-white/60">
+              {item.score != null && <span><Star className="mr-1 inline h-3.5 w-3.5 fill-white text-white" /> <b className="text-white">{(item.score / 10).toFixed(1)}</b> ANILIST</span>}
+              {mal?.score != null && <span><Star className="mr-1 inline h-3.5 w-3.5" /> <b className="text-white">{mal.score.toFixed(2)}</b> {mal.source || "MAL"}</span>}
+              {item.episodes != null && <span><b className="text-white">{item.episodes}</b> EPISODES</span>}
+              {item.duration != null && <span><b className="text-white">{item.duration}m</b> / EP</span>}
+              <span>{item.status?.replace(/_/g, " ") || "STATUS UNKNOWN"}</span>
+            </div>
+            <p className="mt-7 max-w-2xl line-clamp-3 text-sm leading-7 text-white/65">{item.description || "Synopsis unavailable."}</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <AnimeStreamLink anime={item} season={episodeSeason} episode={selectedEpisode} />
+              <button type="button" onClick={() => watchlist.toggle(item)} className="inline-flex items-center gap-2 border border-white/30 bg-white px-5 py-3 text-[10px] font-bold uppercase tracking-[.15em] text-black hover:bg-white/85"><Bookmark className={`h-4 w-4 ${savedHere ? "fill-black" : ""}`} />{savedHere ? "Added to Plan to Watch" : "Plan to Watch"}</button>
+              <button type="button" onClick={() => favorites.toggle(item)} aria-label={favorited ? "Remove favorite" : "Add favorite"} className="grid h-11 w-11 place-items-center border border-white/25 text-white hover:bg-white/10"><Heart className={`h-4 w-4 ${favorited ? "fill-white" : ""}`} /></button>
+              <button type="button" onClick={() => { const url=window.location.href; if(navigator.share) navigator.share({title:item.display,url}).catch(()=>{}); else navigator.clipboard?.writeText(url).catch(()=>{}); }} className="inline-flex items-center gap-2 border border-white/20 px-4 py-3 text-[10px] uppercase tracking-widest text-white/70 hover:border-white/60"><ExternalLink className="h-4 w-4"/>Share</button>
+            </div>
+          </div>
+          <div className="order-1 mx-auto w-[190px] lg:order-2 lg:mx-0 lg:w-full">
+            <div className="group relative border border-white/20 bg-black shadow-[0_24px_80px_rgba(0,0,0,.65)]">
               <Image src={item.cover} alt={item.display} className="aspect-[2/3] w-full object-cover" />
-            </div>
-
-            <div className="min-w-0">
-              <p className="text-[11px] uppercase tracking-[0.28em] text-primary">
-                {item.format?.replace(/_/g, " ") || "Anime"} · {seasonLabel(item.season, item.seasonYear)}
-              </p>
-              <h1 className="mt-3 font-display text-4xl font-medium leading-[1.05] tracking-tight sm:text-5xl">
-                {item.display}
-              </h1>
-              {item.titleRomaji && item.titleRomaji !== item.display && (
-                <p className="mt-2 text-sm text-muted-foreground">{item.titleRomaji}</p>
-              )}
-
-              <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
-                {item.score ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-1.5 text-primary">
-                    <Star className="h-3.5 w-3.5 fill-primary" aria-hidden="true" />
-                    {(item.score / 10).toFixed(1)} AniList
-                  </span>
-                ) : null}
-                {mal?.score ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 px-3 py-1.5">
-                    <Star className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                    {mal.score.toFixed(2)} {mal.source || "MAL"}
-                  </span>
-                ) : malChecked ? null : (
-                  <span className="rounded-full border border-border/50 px-3 py-1.5 text-xs text-muted-foreground">
-                    Checking rating…
-                  </span>
-                )}
-                {item.episodes ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 px-3 py-1.5">
-                    <Tv className="h-3.5 w-3.5" aria-hidden="true" /> {item.episodes} episodes
-                  </span>
-                ) : null}
-                {item.duration ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 px-3 py-1.5">
-                    <Clock className="h-3.5 w-3.5" aria-hidden="true" /> {item.duration} min
-                  </span>
-                ) : null}
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 px-3 py-1.5">
-                  <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" /> {item.status?.replace(/_/g, " ").toLowerCase()}
-                </span>
-              </div>
-
-              {(communityRatings.length > 0 || reference?.imdbUrl) && (
-                <div className="mt-4 rounded-2xl border border-border/60 bg-card/45 p-4">
-                  <p className="text-[10px] uppercase tracking-[.22em] text-muted-foreground">Community rating sources</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {communityRatings.map((rating) => <a key={rating.id} href={rating.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-border/70 px-3 py-1.5 text-xs transition hover:border-primary/60"><Star className="h-3 w-3 text-primary" /> {rating.rating.toFixed(1)} / 100 · {rating.source}</a>)}
-                    {reference?.imdbUrl && <a href={reference.imdbUrl} target="_blank" rel="noopener noreferrer" className="rounded-full border border-border/70 px-3 py-1.5 text-xs transition hover:border-primary/60">IMDb title lookup ↗</a>}
-                    <a href={`https://www.google.com/search?q=${encodeURIComponent((item.titleRomaji || item.display) + " anime rating")}`} target="_blank" rel="noopener noreferrer" className="rounded-full border border-border/70 px-3 py-1.5 text-xs transition hover:border-primary/60">Google sources ↗</a>
-                  </div>
-                  <p className="mt-2 text-[10px] text-muted-foreground">Each numeric score is shown with its provider. External search links are references, not verified ratings.</p>
-                </div>
-              )}
-              <div className="mt-6 flex flex-wrap items-center gap-2">
-<AnimeStreamLink anime={item} season={episodeSeason} episode={selectedEpisode} />
-                <button
-                  type="button"
-                  onClick={() => watchlist.toggle(item)}
-                  className={`inline-flex items-center gap-2 rounded-full border px-5 py-3 text-sm transition ${
-                    savedHere ? "border-primary/70 bg-primary/10 text-primary" : "border-border/80 hover:border-primary/50"
-                  }`}
-                >
-                  <Bookmark className={`h-4 w-4 ${savedHere ? "fill-primary" : ""}`} aria-hidden="true" />
-                  {savedHere ? "In watchlist" : "Watchlist"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => favorites.toggle(item)}
-                  className={`inline-flex items-center gap-2 rounded-full border px-5 py-3 text-sm transition ${
-                    favorited ? "border-primary/70 bg-primary/10 text-primary" : "border-border/80 hover:border-primary/50"
-                  }`}
-                >
-                  <Heart className={`h-4 w-4 ${favorited ? "fill-primary" : ""}`} aria-hidden="true" />
-                  {favorited ? "Favorited" : "Favorite"}
-                </button>
-              </div>
-
-              {reference && (reference.wikipedia || reference.imdbUrl) && (
-                <div className="mt-5 rounded-xl border border-border/60 bg-card/50 p-4">
-                  <p className="text-[10px] uppercase tracking-[.22em] text-primary">External references</p>
-                  {reference.wikipedia && <div className="mt-2"><p className="text-sm font-medium">Wikipedia</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{reference.wikipedia.extract}</p><a className="mt-2 inline-flex text-xs text-primary hover:underline" href={reference.wikipedia.url} target="_blank" rel="noopener noreferrer">Read reference <ExternalLink className="ml-1 h-3 w-3" /></a></div>}
-                  {reference.imdbUrl && <a className="mt-3 inline-flex text-xs text-primary hover:underline" href={reference.imdbUrl} target="_blank" rel="noopener noreferrer">Find this title on IMDb <ExternalLink className="ml-1 h-3 w-3" /></a>}
-                </div>
-              )}
-              <div className="mt-7 grid gap-6 sm:grid-cols-2">
-                <div>
-                  <h2 className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">Synopsis</h2>
-                  <p className="mt-2 text-[15px] leading-relaxed text-foreground/85">
-                    {item.description || "No synopsis has been published for this title yet."}
-                  </p>
-                  <div className="mt-5 rounded-xl border border-border/70 bg-card/45 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                        <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
-                        <h3 className="text-sm font-semibold">PRI AI Synopsis Explainer</h3>
-                      </div>
-                      <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span>Language</span>
-                        <select
-                          value={aiLanguage}
-                          onChange={(event) => setAiLanguage(event.target.value)}
-                          className="rounded-md border border-border bg-background px-2 py-1.5 text-foreground"
-                          aria-label="PRI AI explanation language"
-                        >
-                          {["Hindi", "English", "Japanese", "Spanish", "French", "German", "Korean", "Portuguese", "Arabic", "Russian", "Chinese", "Italian", "Turkish", "Indonesian", "Thai", "Vietnamese", "Filipino", "Malay"].map((language) => (
-                            <option key={language} value={language}>{language}</option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                      Understand the story, its tone and what makes it interesting — explained in your chosen language.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={explainSynopsis}
-                      disabled={!item.description || aiLoading}
-                      className="mt-3 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {aiLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
-                      {aiLoading ? "Explaining…" : aiExplanation ? "Explain again" : "Explain with PRI AI"}
-                    </button>
-                    {aiError && <p role="alert" className="mt-3 text-sm text-destructive">{aiError}</p>}
-                    {aiExplanation && (
-                      <div className="mt-4 border-t border-border/60 pt-3">
-                        <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/90">{aiExplanation}</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <dl className="space-y-3 text-sm">
-                  {item.genres?.length > 0 && (
-                    <div>
-                      <dt className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">Genres</dt>
-                      <dd className="mt-1.5 flex flex-wrap gap-1.5">
-                        {item.genres.map((genre) => (
-                          <Link
-                            key={genre}
-                            to={`/browse?genre=${encodeURIComponent(genre)}`}
-                            className="rounded-full border border-border/70 px-2.5 py-1 text-xs transition hover:border-primary/60 hover:text-primary"
-                          >
-                            {genre}
-                          </Link>
-                        ))}
-                      </dd>
-                    </div>
-                  )}
-                  {(item.startDate?.year || item.endDate?.year) && (
-                    <div>
-                      <dt className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">Release dates</dt>
-                      <dd className="mt-1">
-                        {item.startDate?.year ? `Premiere: ${[item.startDate.year, item.startDate.month, item.startDate.day].filter(Boolean).join("-")}` : "Premiere date unavailable"}
-                        {item.endDate?.year ? ` · Finale: ${[item.endDate.year, item.endDate.month, item.endDate.day].filter(Boolean).join("-")}` : ""}
-                      </dd>
-                    </div>
-                  )}
-                  {item.airingSchedule?.length > 0 && (
-                    <div>
-                      <dt className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">Episode release schedule</dt>
-                      <dd className="mt-1 space-y-1">
-                        {item.airingSchedule.slice(0, 5).map((entry) => (
-                          <p key={entry.episode}>Episode {entry.episode}: {new Date(entry.airingAt * 1000).toLocaleString()}</p>
-                        ))}
-                      </dd>
-                    </div>
-                  )}
-                  {item.studios?.length > 0 && (
-                    <div>
-                      <dt className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">Studio</dt>
-                      <dd className="mt-1 flex items-center gap-2">
-                        <Building2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                        {item.studios.join(", ")}
-                      </dd>
-                    </div>
-                  )}
-                  {item.nextEpisode && (
-                    <div>
-                      <dt className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">Next episode</dt>
-                      <dd className="mt-1">
-                        Episode {item.nextEpisode.episode} in{" "}
-                        {Math.max(1, Math.round(item.nextEpisode.timeUntilAiring / 86400))} days
-                      </dd>
-                    </div>
-                  )}
-                  {item.trailer?.site === "youtube" && (
-                    <div>
-                      <dt className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">Trailer</dt>
-                      <dd className="mt-1">
-                        <a
-                          href={`https://www.youtube.com/watch?v=${item.trailer.id}`}
-                          target="_blank"
-                          rel="noreferrer noopener"
-                          className="inline-flex items-center gap-1.5 text-primary hover:underline"
-                        >
-                          Watch on YouTube <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                        </a>
-                      </dd>
-                    </div>
-                  )}
-                </dl>
+              <button type="button" onClick={() => favorites.toggle(item)} aria-label={favorited ? "Remove from favorites" : "Add to favorites"} className="absolute right-3 top-3 grid h-9 w-9 place-items-center border border-white/35 bg-black/65 text-white backdrop-blur hover:bg-black"><Heart className={`h-4 w-4 ${favorited ? "fill-white" : ""}`} /></button>
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/85 to-transparent px-4 pb-4 pt-12">
+                <p className="text-[9px] font-bold uppercase tracking-[.2em] text-white/50">SEASONS</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">{(seasons.length ? seasons : [episodeSeason]).map((season) => <button key={season} type="button" onClick={() => { setEpisodeSeason(season); const first=episodeData.episodes.find((entry)=>entry.season===season); if(first)setSelectedEpisode(first.number); setDetailTab("episodes"); }} className={`border px-2.5 py-1 text-[9px] ${episodeSeason===season?"border-white bg-white text-black":"border-white/35 bg-black/50 text-white hover:bg-white/15"}`}>S{season}</button>)}</div>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {episodeData.loading || episodeData.episodes.length > 0 || episodeData.error ? (
-        <section className="mx-auto w-full max-w-[1600px] px-4 pt-12 sm:px-6 lg:px-10">
-          <EpisodeListing
-            title={item.display}
-            season={episodeSeason}
-            currentEpisode={selectedEpisode}
-            seasons={[...new Set(episodeData.episodes.map((entry) => entry.season))]}
-            episodes={episodeData.episodes.filter((entry) => entry.season === episodeSeason)}
-            description={item.description || ""}
-            nextAiring={item.nextEpisode?.timeUntilAiring > 0 ? { episode: item.nextEpisode.episode, airingAt: Date.now() + item.nextEpisode.timeUntilAiring * 1000 } : null}
-            error={episodeData.error}
-            loading={episodeData.loading}
-            onChangeSeason={(nextSeason) => {
-              setEpisodeSeason(nextSeason);
-              const first = episodeData.episodes.find((entry) => entry.season === nextSeason);
-              if (first) setSelectedEpisode(first.number);
-            }}
-            onSelectEpisode={(number) => {
-              setSelectedEpisode(number);
-              const params = new URLSearchParams({
-                anime: String(item.id),
-                title: item.display || item.titleRomaji || "Anime",
-                poster: item.cover || "",
-                season: String(episodeSeason),
-                episode: String(number),
-              });
-              navigate(`/player?${params.toString()}`);
-            }}
-          />
-        </section>
-      ) : null}
-
-      {item.characters?.length > 0 && (
-        <section className="mx-auto w-full max-w-[1600px] px-4 pt-12 sm:px-6 lg:px-10">
-          <h2 className="font-display text-2xl font-medium">Principal cast</h2>
-          <div className="no-scrollbar mt-4 flex gap-3 overflow-x-auto pb-1">
-            {item.characters.map((character) => (
-              <figure key={character.id} className="w-[104px] shrink-0">
-                <Image
-                  src={character.image}
-                  alt={character.name}
-                  className="aspect-[3/4] w-full rounded-xl border border-border/50 object-cover"
-                />
-                <figcaption className="mt-1.5 line-clamp-2 text-[11px] text-muted-foreground">{character.name}</figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10">
-        <AnimeRow title="If you liked this" subtitle="AniList recommendations" items={item.recommendations || []} viewAll={null} />
-        {item.relations?.length > 0 && (
-          <AnimeRow title="Same universe" subtitle="Sequels, prequels and spin-offs" items={item.relations} viewAll={null} />
-        )}
-      </div>
-
-      <AnimeComments item={item} />
-      <div className="mx-auto mt-6 w-full max-w-[1600px] px-4 sm:px-6 lg:px-10">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card/40 px-5 py-4">
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
-            {item.source === "anilist" ? "Metadata from AniList with MAL ratings and external references." : `Backup catalogue metadata from ${item.source === "mal" ? "MyAnimeList / Jikan" : "Kitsu"}. Player routing needs a verified AniList match.`}
-          </p>
-          <Link to="/policy" className="text-xs uppercase tracking-[0.16em] text-muted-foreground transition hover:text-primary">
-            Licensing policy
-          </Link>
+      <div className="mx-auto max-w-[1500px] px-5 sm:px-8 lg:px-12">
+        <div className="flex items-center gap-8 border-b border-white/10" role="tablist" aria-label="Anime details">
+          {[["overview","Overview"],["episodes","Episodes"],["more","More Like This"]].map(([key,label]) => <button key={key} type="button" role="tab" aria-selected={detailTab===key} onClick={()=>setDetailTab(key)} className={`relative py-5 text-[10px] font-bold uppercase tracking-[.2em] ${detailTab===key?"text-white":"text-white/35 hover:text-white/75"}`}>{label}{detailTab===key&&<span className="absolute inset-x-0 bottom-0 h-0.5 bg-white"/>}</button>)}
         </div>
+
+        {detailTab === "overview" && <div className="grid gap-12 py-9 lg:grid-cols-[minmax(0,1.5fr)_minmax(260px,.7fr)]">
+          <div>
+            <h2 className="mb-4 text-[10px] font-bold uppercase tracking-[.22em] text-white/45">Overview / Synopsis</h2>
+            <p className="max-w-4xl whitespace-pre-line text-sm leading-8 text-white/75">{item.description || "No synopsis has been published for this title yet."}</p>
+            <section className="mt-9 border border-white/15 bg-white/[0.025] p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-[10px] font-bold tracking-[.22em] text-white">PRI AI / SYNOPSIS EXPLAINER</p><p className="mt-1 text-[10px] text-white/40">Understand the plot in your preferred language.</p></div>
+                <label className="flex items-center gap-2 text-[9px] uppercase tracking-widest text-white/45">Language<select value={aiLanguage} onChange={(e)=>{setAiLanguage(e.target.value);setAiExplanation("");setAiError("");}} className="border border-white/20 bg-[#111] px-3 py-2 text-xs text-white" aria-label="PRI AI explanation language">{["Hindi","English","Japanese","Spanish","French","German","Korean","Portuguese","Arabic","Russian","Chinese","Italian","Turkish","Indonesian","Thai","Vietnamese","Filipino","Malay"].map(language=><option key={language}>{language}</option>)}</select></label>
+              </div>
+              <button type="button" onClick={explainSynopsis} disabled={!item.description||aiLoading} className="mt-5 inline-flex items-center gap-2 border border-white/40 bg-white px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-black disabled:opacity-40">{aiLoading?<Loader2 className="h-4 w-4 animate-spin"/>:<Sparkles className="h-4 w-4"/>}{aiLoading?"Explaining...":aiExplanation?"Explain Again":"Explain with PRI AI"}</button>
+              {aiError&&<p role="alert" className="mt-4 text-xs text-red-300">{aiError}</p>}
+              {aiExplanation&&<div className="mt-5 border-t border-white/10 pt-4"><p className="whitespace-pre-line text-sm leading-7 text-white/75">{aiExplanation}</p><button type="button" onClick={()=>{setAiExplanation("");setAiError("");}} className="mt-3 text-[9px] uppercase tracking-widest text-white/40 hover:text-white">Reset / Original synopsis</button></div>}
+            </section>
+            {item.characters?.length>0&&<section className="mt-10"><h2 className="mb-4 text-[10px] font-bold uppercase tracking-[.22em] text-white/45">Cast & Characters</h2><div className="no-scrollbar flex gap-4 overflow-x-auto pb-2">{item.characters.map(character=><figure key={character.id} className="w-[105px] shrink-0"><Image src={character.image} alt={character.name} className="aspect-[3/4] w-full border border-white/10 object-cover"/><figcaption className="mt-2 line-clamp-2 text-[10px] text-white/60">{character.name}</figcaption></figure>)}</div></section>}
+            <section className="mt-10"><h2 className="mb-4 text-[10px] font-bold uppercase tracking-[.22em] text-white/45">Community Comments</h2><AnimeComments item={item}/></section>
+          </div>
+          <aside className="space-y-8">
+            <section className="border-y border-white/10 py-5"><h2 className="mb-5 text-[10px] font-bold uppercase tracking-[.22em] text-white/45">Details / Statistics</h2><dl className="space-y-4 text-[11px]">
+              <div className="flex justify-between gap-4"><dt className="text-white/40">Format</dt><dd>{item.format?.replace(/_/g," ")||"Anime"}</dd></div><div className="flex justify-between gap-4"><dt className="text-white/40">Status</dt><dd>{item.status?.replace(/_/g," ")||"Unknown"}</dd></div><div className="flex justify-between gap-4"><dt className="text-white/40">Episodes</dt><dd>{item.episodes??"TBA"}</dd></div><div className="flex justify-between gap-4"><dt className="text-white/40">Duration</dt><dd>{item.duration?`${item.duration} min`:"Unknown"}</dd></div><div className="flex justify-between gap-4"><dt className="text-white/40">Season</dt><dd>{seasonLabel(item.season,item.seasonYear)}</dd></div><div className="flex justify-between gap-4"><dt className="text-white/40">Score</dt><dd>{item.score!=null?(item.score/10).toFixed(1):"N/A"}</dd></div>{mal?.score!=null&&<div className="flex justify-between gap-4"><dt className="text-white/40">MAL Score</dt><dd>{mal.score.toFixed(2)}</dd></div>}{item.studios?.length>0&&<div className="flex justify-between gap-4"><dt className="text-white/40">Studio</dt><dd className="max-w-[65%] text-right">{item.studios.join(", ")}</dd></div>}
+            </dl></section>
+            {item.genres?.length>0&&<section><h2 className="mb-3 text-[10px] font-bold uppercase tracking-[.22em] text-white/45">Genres</h2><div className="flex flex-wrap gap-2">{item.genres.map(genre=><Link key={genre} to={`/browse?genre=${encodeURIComponent(genre)}`} className="border border-white/15 px-3 py-2 text-[9px] uppercase tracking-wider text-white/65 hover:border-white/60">{genre}</Link>)}</div></section>}
+            {item.trailer?.site==="youtube"&&<a href={`https://www.youtube.com/watch?v=${item.trailer.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 border border-white/20 px-3 py-2 text-[10px] uppercase tracking-widest text-white/60 hover:text-white">Official Trailer <ExternalLink className="h-3 w-3"/></a>}
+            {reference?.imdbUrl&&<a href={reference.imdbUrl} target="_blank" rel="noopener noreferrer" className="block text-[10px] uppercase tracking-widest text-white/45 hover:text-white">IMDb Reference ↗</a>}
+          </aside>
+        </div>}
+
+        {detailTab === "episodes" && <section className="py-9">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-4"><div><p className="text-[9px] uppercase tracking-[.2em] text-white/35">Season {episodeSeason}</p><h2 className="mt-2 text-xl font-bold tracking-tight">Episodes</h2><p className="mt-1 text-[10px] text-white/40">{currentSeasonCount} episodes in this season</p></div><div className="flex flex-wrap gap-2">{seasons.map(season=><button key={season} type="button" onClick={()=>{setEpisodeSeason(season);const first=episodeData.episodes.find(e=>e.season===season);if(first)setSelectedEpisode(first.number);}} className={`border px-3 py-2 text-[9px] uppercase tracking-widest ${episodeSeason===season?"border-white bg-white text-black":"border-white/20 text-white/60 hover:border-white/60"}`}>Season {season}</button>)}</div></div>
+          <EpisodeListing title={item.display} season={episodeSeason} currentEpisode={selectedEpisode} seasons={seasons} episodes={episodeData.episodes.filter((entry)=>entry.season===episodeSeason)} description={item.description||""} nextAiring={item.nextEpisode?.timeUntilAiring>0?{episode:item.nextEpisode.episode,airingAt:Date.now()+item.nextEpisode.timeUntilAiring*1000}:null} error={episodeData.error} loading={episodeData.loading} onChangeSeason={(nextSeason)=>{setEpisodeSeason(nextSeason);const first=episodeData.episodes.find((entry)=>entry.season===nextSeason);if(first)setSelectedEpisode(first.number);}} onSelectEpisode={(number)=>{setSelectedEpisode(number);const params=new URLSearchParams({anime:String(item.id),title:item.display||item.titleRomaji||"Anime",poster:item.cover||"",season:String(episodeSeason),episode:String(number)});navigate(`/player?${params.toString()}`);}}/>
+        </section>}
+
+        {detailTab === "more" && <section className="space-y-10 py-9"><AnimeRow title="More Like This" subtitle="Recommended anime" items={item.recommendations||[]} viewAll={null}/>{item.relations?.length>0&&<AnimeRow title="Same Universe" subtitle="Sequels, prequels and related entries" items={item.relations} viewAll={null}/>}</section>}
+        <footer className="border-t border-white/10 py-5 text-[9px] uppercase tracking-widest text-white/30">PRI-ANIME · Anime discovery <Link to="/policy" className="ml-3 text-white/50 hover:text-white">Licensing Policy</Link></footer>
       </div>
     </article>
   );
