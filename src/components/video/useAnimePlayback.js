@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { getProfile } from "@/lib/profile";
@@ -45,7 +45,7 @@ export default function useAnimePlayback(anime, match) {
         season: Number(row.season) || 1,
         position: Number(row.position_seconds) || 0,
         duration: Number(row.duration_seconds) || 0,
-        link: "",
+        link: `/watch?anime=${encodeURIComponent(String(row.media_id))}&season=${Number(row.season) || 1}&episode=${Number(row.episode) || 1}`,
         updated_date: row.updated_at || "",
       }));
       const local = localRows.find((entry) => String(entry.ref_id) === String(anime.id));
