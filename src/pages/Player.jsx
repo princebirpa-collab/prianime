@@ -11,13 +11,14 @@ import { getAvailableServers } from "@/player/servers";
 import { getContinueWatching, getResumeTarget, upsertContinueWatching } from "@/player/watchHistory";
 import { saveProgress, snapshotLocalProgress } from "@/lib/library";
 import { syncWatchHistory } from "@/lib/watchHistorySync";
+import { getWatchProgress } from "@/lib/supabaseSync";
 
 const AUDIO_CODES = { hindi: "hin", tamil: "tam", telugu: "tel", bengali: "ben", malayalam: "mal", kannada: "kan", english: "eng", japanese: "jpn", korean: "kor" };
 // Provider origin constants: update THEOG_ORIGIN only if its official embed host changes.
 const THEOG_ORIGIN = "https://embed.theogpiratebot.to";
 const THUGTV_ORIGIN = "https://embed.thugtv.cc";
 const PROVIDER_ORIGINS = { theog: THEOG_ORIGIN, thugtv: THUGTV_ORIGIN };
-const PROGRESS_ORIGINS = new Set(["https://embed.theogpiratebot.to", "https://tgvidx.lovable.app", "https://embed.thugtv.cc"]);
+const PROGRESS_ORIGINS = new Set(["https://embed.theogpiratebot.to", "https://tgvidx.lovable.app", "https://embed.thugtv.cc", "https://0vidads.top"]);
 
 async function checkReachable(origin, timeoutMs = 5000) {
   const controller = new AbortController();
@@ -88,6 +89,16 @@ export default function Player() {
   const [hostLanguage, setHostLanguage] = useState(() => { try { return localStorage.getItem("player:hostLanguage") || "sub"; } catch { return "sub"; } });
   const [episodeSearch, setEpisodeSearch] = useState("");
   const [animeEpisodes, setAnimeEpisodes] = useState({ episodes: [], loading: false, error: "" });
+  const [cloudAnimeProgress, setCloudAnimeProgress] = useState([]);
+  useEffect(() => {
+    let active = true;
+    setCloudAnimeProgress([]);
+    if (!animeHistoryId) return undefined;
+    getWatchProgress("anime", animeHistoryId)
+      .then((rows) => { if (active) setCloudAnimeProgress(Array.isArray(rows) ? rows : []); })
+      .catch(() => { if (active) setCloudAnimeProgress([]); });
+    return () => { active = false; };
+  }, [animeHistoryId]);
   useEffect(() => {
     if (!animeId || !validAnimeId || type !== "tv") {
       setAnimeEpisodes({ episodes: [], loading: false, error: "" });
@@ -194,9 +205,20 @@ export default function Player() {
     ? "TheogPirate is temporarily unreachable (provider-side DNS outage). ThugTV servers are working."
     : "ThugTV is temporarily unreachable. Try again or select another available server.";
 
-  const resumeEntry = animeHistoryId
+  const localAnimeResume = animeHistoryId
     ? snapshotLocalProgress().find((row) => row.kind === "anime" && String(row.ref_id) === animeHistoryId
       && Number(row.season || 1) === (season || 1) && Number(row.actual_episode || row.episode || 1) === (episode || 1))
+    : null;
+  const cloudAnimeResume = animeHistoryId
+    ? cloudAnimeProgress.find((row) => Number(row.season || 1) === (season || 1) && Number(row.episode || 1) === (episode || 1))
+    : null;
+  const cloudResumeEntry = cloudAnimeResume ? {
+    position: Number(cloudAnimeResume.position_seconds) || 0,
+    duration: Number(cloudAnimeResume.duration_seconds) || 0,
+    updated_date: cloudAnimeResume.updated_at || "",
+  } : null;
+  const resumeEntry = animeHistoryId
+    ? ([localAnimeResume, cloudResumeEntry].filter(Boolean).sort((a, b) => (Date.parse(b.updated_date || "") || 0) - (Date.parse(a.updated_date || "") || 0))[0] || null)
     : getContinueWatching().find((row) =>
       row.type === type && String(row.tmdbId) === tmdbId
       && (type !== "tv" || (Number(row.season) === season && Number(row.episode) === episode))
@@ -411,7 +433,9 @@ export default function Player() {
         }
         return;
       }
-      if (!PROGRESS_ORIGINS.has(event.origin) || !event.data || typeof event.data !== "object") return;
+      let selectedOrigin = "";
+      try { selectedOrigin = new URL(rawPlayerUrl).origin; } catch {}
+      if ((!PROGRESS_ORIGINS.has(event.origin) && event.origin !== selectedOrigin) || !event.data || typeof event.data !== "object") return;
       const data = event.data;
       const position = Number(data.currentTime ?? data.position ?? data.positionSec ?? data.seconds);
       const duration = Number(data.duration ?? data.durationSec);
@@ -426,7 +450,7 @@ export default function Player() {
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [playing, selectedServer, autoNext, type, season, episode, saveHistory]);
+  }, [playing, selectedServer, rawPlayerUrl, autoNext, type, season, episode, saveHistory]);
 
   const updateEpisode = (nextSeason, nextEpisode) => {
     const next = new URLSearchParams(params);
