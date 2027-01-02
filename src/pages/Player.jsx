@@ -173,6 +173,7 @@ export default function Player() {
   const positionRef = useRef(0);
   const durationRef = useRef(0);
   const lastProgressSave = useRef(0);
+  const providerProgressSeen = useRef(false);
   const iframeWatchdogRef = useRef(null);
 
   const probeProvider = useCallback(async (provider) => {
@@ -345,6 +346,24 @@ export default function Player() {
     return () => window.clearInterval(timer);
   }, [playing, selectedServer, autoSkip, audioLanguage]);
 
+  // Some third-party iframe hosts do not expose playback events to the parent page.
+  // After the viewer explicitly presses Play, keep an approximate elapsed-time history
+  // as a fallback; providers that send real progress events remain authoritative.
+  useEffect(() => {
+    if (!playing || !animeHistoryId || !selectedServer) return undefined;
+    providerProgressSeen.current = false;
+    let lastTick = Date.now();
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      const elapsed = Math.min(20, Math.max(0, (now - lastTick) / 1000));
+      lastTick = now;
+      if (document.visibilityState !== "visible" || providerProgressSeen.current || elapsed <= 0) return;
+      positionRef.current = Math.max(Math.floor(resumeSeconds), Math.floor(positionRef.current)) + Math.floor(elapsed);
+      saveHistory(positionRef.current, durationRef.current || 0);
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [playing, animeHistoryId, selectedServer, resumeSeconds, saveHistory]);
+
   useEffect(() => {
     if (!playing || !selectedServer) return undefined;
     const onMessage = (event) => {
@@ -374,6 +393,7 @@ export default function Player() {
         setProviderNotice("");
         if (!["play", "pause", "progress", "ended"].includes(data.type)) return;
         if (type === "tv" && (Number(data.season) !== season || Number(data.episode) !== episode)) return;
+        providerProgressSeen.current = true;
         const position = Number(data.currentTime);
         const duration = Number(data.duration);
         if (!Number.isFinite(position) || position < 0 || !Number.isFinite(duration) || duration <= 0 || position > duration) return;
@@ -409,6 +429,7 @@ export default function Player() {
           return;
         }
         if (data.type === "vidrift:progress" || data.type === "vidrift:state" || data.type === "vidrift:ended") {
+          providerProgressSeen.current = true;
           const position = Number(data.currentTime);
           const duration = Number(data.duration);
           if (!Number.isFinite(position) || position < 0) return;
@@ -440,6 +461,7 @@ export default function Player() {
       const position = Number(data.currentTime ?? data.position ?? data.positionSec ?? data.seconds);
       const duration = Number(data.duration ?? data.durationSec);
       if (!Number.isFinite(position) || position < 0) return;
+      providerProgressSeen.current = true;
       positionRef.current = position;
       if (Number.isFinite(duration) && duration > 0) durationRef.current = duration;
       const now = Date.now();
