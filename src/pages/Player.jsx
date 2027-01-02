@@ -9,6 +9,8 @@ import ScrambledText from "@/components/ScrambledText";
 import { getEpisodeRecord } from "@/player/episodeData";
 import { getAvailableServers } from "@/player/servers";
 import { getContinueWatching, getResumeTarget, upsertContinueWatching } from "@/player/watchHistory";
+import { saveProgress, snapshotLocalProgress } from "@/lib/library";
+import { syncWatchHistory } from "@/lib/watchHistorySync";
 
 const AUDIO_CODES = { hindi: "hin", tamil: "tam", telugu: "tel", bengali: "ben", malayalam: "mal", kannada: "kan", english: "eng", japanese: "jpn", korean: "kor" };
 // Provider origin constants: update THEOG_ORIGIN only if its official embed host changes.
@@ -191,11 +193,14 @@ export default function Player() {
     ? "TheogPirate is temporarily unreachable (provider-side DNS outage). ThugTV servers are working."
     : "ThugTV is temporarily unreachable. Try again or select another available server.";
 
-  const resumeEntry = getContinueWatching().find((row) =>
-    row.type === type && String(row.tmdbId) === tmdbId
-    && (type !== "tv" || (Number(row.season) === season && Number(row.episode) === episode))
-  );
-  const resumeSeconds = resumeEntry?.positionSec || 0;
+  const resumeEntry = directAniListId
+    ? snapshotLocalProgress().find((row) => row.kind === "anime" && String(row.ref_id) === directAniListId
+      && Number(row.season || 1) === (season || 1) && Number(row.actual_episode || row.episode || 1) === (episode || 1))
+    : getContinueWatching().find((row) =>
+      row.type === type && String(row.tmdbId) === tmdbId
+      && (type !== "tv" || (Number(row.season) === season && Number(row.episode) === episode))
+    );
+  const resumeSeconds = Number(resumeEntry?.positionSec ?? resumeEntry?.position) || 0;
   const providerEpisodeRecord = selectedServer?.key === "thugtv"
     ? { ...episodeRecord, thugtvOptions: { ...(episodeRecord.thugtvOptions || {}), server: "citadel" } }
     : episodeRecord;
@@ -208,13 +213,32 @@ export default function Player() {
     return url.href;
   }, [rawPlayerUrl, resumeSeconds, selectedServer]);
 
-  const saveHistory = useCallback((positionSec = (positionRef.current || resumeSeconds), durationSec = (durationRef.current || resumeEntry?.durationSec || 0)) => {
+  const saveHistory = useCallback((positionSec = (positionRef.current || resumeSeconds), durationSec = (durationRef.current || resumeEntry?.durationSec || resumeEntry?.duration || 0)) => {
     if (!tmdbId || !selectedServer) return;
+    if (directAniListId) {
+      // Anime enters history only after actual playback progress, never on detail-page view.
+      const position = Math.max(0, Math.floor(Number(positionSec) || 0));
+      const duration = Math.max(0, Math.floor(Number(durationSec) || 0));
+      if (position <= 0) return;
+      void saveProgress({
+        kind: "anime",
+        ref_id: directAniListId,
+        title,
+        cover: posterPath,
+        season: season || 1,
+        episode: episode || 1,
+        actualEpisode: episode || 1,
+        position,
+        duration,
+        link: window.location.href,
+      }).then(() => syncWatchHistory({ push: true, pull: false })).catch(() => {});
+      return;
+    }
     upsertContinueWatching({
       type, tmdbId, season, episode, serverKey: selectedServer.key,
       positionSec, durationSec, title, posterPath,
     });
-  }, [type, tmdbId, season, episode, selectedServer, title, posterPath, resumeSeconds, resumeEntry?.durationSec]);
+  }, [type, tmdbId, directAniListId, season, episode, selectedServer, title, posterPath, resumeSeconds, resumeEntry?.durationSec, resumeEntry?.duration]);
 
   useEffect(() => {
     if (!selectedServer) return;
