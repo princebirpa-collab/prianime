@@ -58,6 +58,7 @@ export default function Player() {
     : resolvedType;
   const resolvedTmdbId = String(hasSuppliedTmdbId ? suppliedTmdbId : animeSource.data?.tmdbId || "").trim();
   const directAniListId = !hasSuppliedTmdbId && /^[1-9]\d{0,8}$/.test(animeId) ? animeId : "";
+  const animeHistoryId = validAnimeId && !hasSuppliedTmdbId ? animeId : "";
   const tmdbId = resolvedTmdbId || (directAniListId ? "anilist-" + directAniListId : "");
   const season = type === "tv" ? positive(params.get("season"), positive(animeSource.data?.season, 1)) : 0;
   const episode = type === "tv" ? positive(params.get("episode"), Math.max(1, 1 + (Number(animeSource.data?.episodeOffset) || 0))) : 0;
@@ -193,8 +194,8 @@ export default function Player() {
     ? "TheogPirate is temporarily unreachable (provider-side DNS outage). ThugTV servers are working."
     : "ThugTV is temporarily unreachable. Try again or select another available server.";
 
-  const resumeEntry = directAniListId
-    ? snapshotLocalProgress().find((row) => row.kind === "anime" && String(row.ref_id) === directAniListId
+  const resumeEntry = animeHistoryId
+    ? snapshotLocalProgress().find((row) => row.kind === "anime" && String(row.ref_id) === animeHistoryId
       && Number(row.season || 1) === (season || 1) && Number(row.actual_episode || row.episode || 1) === (episode || 1))
     : getContinueWatching().find((row) =>
       row.type === type && String(row.tmdbId) === tmdbId
@@ -215,14 +216,14 @@ export default function Player() {
 
   const saveHistory = useCallback((positionSec = (positionRef.current || resumeSeconds), durationSec = (durationRef.current || resumeEntry?.durationSec || resumeEntry?.duration || 0)) => {
     if (!tmdbId || !selectedServer) return;
-    if (directAniListId) {
+    if (animeHistoryId) {
       // Anime enters history only after actual playback progress, never on detail-page view.
       const position = Math.max(0, Math.floor(Number(positionSec) || 0));
       const duration = Math.max(0, Math.floor(Number(durationSec) || 0));
       if (position <= 0) return;
       void saveProgress({
         kind: "anime",
-        ref_id: directAniListId,
+        ref_id: animeHistoryId,
         title,
         cover: posterPath,
         season: season || 1,
@@ -238,7 +239,7 @@ export default function Player() {
       type, tmdbId, season, episode, serverKey: selectedServer.key,
       positionSec, durationSec, title, posterPath,
     });
-  }, [type, tmdbId, directAniListId, season, episode, selectedServer, title, posterPath, resumeSeconds, resumeEntry?.durationSec, resumeEntry?.duration]);
+  }, [type, tmdbId, animeHistoryId, season, episode, selectedServer, title, posterPath, resumeSeconds, resumeEntry?.durationSec, resumeEntry?.duration]);
 
   useEffect(() => {
     if (!selectedServer) return;
