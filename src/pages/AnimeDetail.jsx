@@ -32,6 +32,7 @@ export default function AnimeDetail() {
   const [aiExplanation, setAiExplanation] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState("");
+  const [detailTab, setDetailTab] = useState("overview");
 
   useEffect(() => {
     if (!item) return;
@@ -197,7 +198,6 @@ export default function AnimeDetail() {
   const savedHere = watchlist.isSaved(item.id);
   const favorited = favorites.isSaved(item.id);
 
-  const [detailTab, setDetailTab] = useState("overview");
   const seasons = [...new Set(episodeData.episodes.map((entry) => entry.season))];
   const currentSeasonCount = episodeData.episodes.filter((entry) => entry.season === episodeSeason).length;
 
