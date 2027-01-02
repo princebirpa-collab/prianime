@@ -28,6 +28,10 @@ export default function AnimeDetail() {
   const [episodeData, setEpisodeData] = useState({ episodes: [], loading: false, error: "" });
   const [episodeSeason, setEpisodeSeason] = useState(1);
   const [selectedEpisode, setSelectedEpisode] = useState(1);
+  const [aiLanguage, setAiLanguage] = useState("Hindi");
+  const [aiExplanation, setAiExplanation] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState("");
 
   useEffect(() => {
     if (!item) return;
@@ -141,6 +145,33 @@ export default function AnimeDetail() {
       controller.abort();
     };
   }, [item]);
+
+  async function explainSynopsis() {
+    if (!item?.description || aiLoading) return;
+    setAiLoading(true);
+    setAiError("");
+    try {
+      const response = await fetch("/api/ai-explain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: item.titleRomaji || item.display,
+          synopsis: item.description,
+          genres: item.genres || [],
+          language: aiLanguage,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok || !data.explanation) {
+        throw new Error(data?.error || "PRI AI could not explain this synopsis right now.");
+      }
+      setAiExplanation(data.explanation);
+    } catch (requestError) {
+      setAiError(requestError.message || "PRI AI is temporarily unavailable. Please try again.");
+    } finally {
+      setAiLoading(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -271,6 +302,45 @@ export default function AnimeDetail() {
                   <p className="mt-2 text-[15px] leading-relaxed text-foreground/85">
                     {item.description || "No synopsis has been published for this title yet."}
                   </p>
+                  <div className="mt-5 rounded-xl border border-border/70 bg-card/45 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+                        <h3 className="text-sm font-semibold">PRI AI Synopsis Explainer</h3>
+                      </div>
+                      <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <span>Language</span>
+                        <select
+                          value={aiLanguage}
+                          onChange={(event) => setAiLanguage(event.target.value)}
+                          className="rounded-md border border-border bg-background px-2 py-1.5 text-foreground"
+                          aria-label="PRI AI explanation language"
+                        >
+                          {["Hindi", "English", "Japanese", "Spanish", "French", "German", "Korean", "Portuguese", "Arabic", "Russian", "Chinese", "Italian", "Turkish", "Indonesian", "Thai", "Vietnamese", "Filipino", "Malay"].map((language) => (
+                            <option key={language} value={language}>{language}</option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                      Understand the story, its tone and what makes it interesting — explained in your chosen language.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={explainSynopsis}
+                      disabled={!item.description || aiLoading}
+                      className="mt-3 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {aiLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
+                      {aiLoading ? "Explaining…" : aiExplanation ? "Explain again" : "Explain with PRI AI"}
+                    </button>
+                    {aiError && <p role="alert" className="mt-3 text-sm text-destructive">{aiError}</p>}
+                    {aiExplanation && (
+                      <div className="mt-4 border-t border-border/60 pt-3">
+                        <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/90">{aiExplanation}</p>
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <dl className="space-y-3 text-sm">
                   {item.genres?.length > 0 && (
