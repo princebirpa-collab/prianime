@@ -6,6 +6,7 @@ import PageHeader from "@/components/common/PageHeader";
 import AnimeCard from "@/components/anime/AnimeCard";
 import EmptyState from "@/components/common/EmptyState";
 import { listSaved, listProgress, clearProgress } from "@/lib/library";
+import { getMyWatchProgress, deleteWatchProgress } from "@/lib/supabaseSync";
 import { getProfile } from "@/lib/profile";
 import { communityRequest } from "@/lib/communityApi";
 import { percent, relativeDate } from "@/lib/format";
@@ -34,21 +35,20 @@ export default function Library() {
       listProgress("video").catch(() => []),
       Promise.all([
         listProgress("anime").catch(() => []),
-        communityRequest(`/watch-history?profileId=${encodeURIComponent(getProfile().id)}`)
-          .then((data) => (data.history || []).map((row) => ({
-            id: `cloud_${row.anime_id}`,
-            owner_ref: getProfile().id,
+        getMyWatchProgress("anime")
+          .then((rows) => (rows || []).map((row) => ({
+            id: `supabase_${row.media_id}_${row.season}_${row.episode}`,
+            owner_ref: row.user_id,
             kind: "anime",
-            ref_id: String(row.anime_id),
-            title: row.title,
-            cover: row.cover,
-            episode: row.episode,
-            actual_episode: row.episode,
-            season: row.season,
-            position: Number(row.position) || 0,
-            duration: Number(row.duration) || 0,
-            link: row.link,
-            updated_date: row.updated_at,
+            ref_id: String(row.media_id),
+            title: row.title || "",
+            cover: row.poster_url || "",
+            episode: Number(row.episode) || 1,
+            actual_episode: Number(row.episode) || 1,
+            season: Number(row.season) || 1,
+            position: Number(row.position_seconds) || 0,
+            duration: Number(row.duration_seconds) || 0,
+            updated_date: row.updated_at || "",
           })))
           .catch(() => []),
       ]).then(([localRows, cloudRows]) => {
@@ -117,7 +117,7 @@ export default function Library() {
       await clearProgress(id, row?.kind, row?.ref_id);
     }
     if (row?.kind === "anime" && row?.ref_id) {
-      await communityRequest(`/watch-history?profileId=${encodeURIComponent(getProfile().id)}&animeId=${encodeURIComponent(row.ref_id)}`, { method: "DELETE" }).catch(() => {});
+      await deleteWatchProgress("anime", row.ref_id, row.season, row.actual_episode || row.episode).catch(() => {});
     }
     setProgress((prev) => ({
       video: prev.video.filter((row) => row.id !== id),
