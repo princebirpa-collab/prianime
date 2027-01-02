@@ -52,15 +52,15 @@ function airDateLabel(ms) {
  *   [15 Providers] [Now Playing]           (neutral white chips; active = white pill)
  *
  * All colors are neutral white/alpha on purpose so the panel looks the same in
- * PRIANIME's dark theme as Zane's monochrome theme. \`primary\` (PRIANIME brand
+ * PRIANIME's dark theme as Zane's monochrome theme. `primary` (PRIANIME brand
  * accent) is used only for the progress fill, Next Airing dot/label and focus ring.
  *
  * Props:
  *  - title: series title
- *  - season, currentEpisode: active season + episode identity (matches \`episodes[].number\`)
+ *  - season, currentEpisode: active season + episode identity (matches `episodes[].number`)
  *  - seasons: [1, 2, ...] or [{ season }]
  *  - episodes: [{ number, display?, title, overview?, thumbnail? }] (optional; falls back to placeholders)
- *  - totalEpisodes: fallback count when \`episodes\` is empty (default 24)
+ *  - totalEpisodes: fallback count when `episodes` is empty (default 24)
  *  - language: "sub" | "dub"
  *  - providersCount: number shown in the "{n} Providers" badge (0 hides it)
  *  - dubCodes: ["TAM", "TEL", ...] language code badges
@@ -94,7 +94,7 @@ export default function EpisodeListing({
       ? episodes
       : Array.from({ length: Math.max(1, Number(totalEpisodes) || 24) }, (_, index) => {
           const number = index + 1;
-          return { number, display: number, title: \`Episode \${number}\` };
+          return { number, display: number, title: `Episode ${number}` };
         });
 
     return source
@@ -102,7 +102,7 @@ export default function EpisodeListing({
         const rawNumber = Number(ep?.number ?? ep?.episode ?? index + 1);
         const rawDisplay = Number(ep?.display ?? ep?.displayNumber ?? rawNumber);
         const display = Number.isFinite(rawDisplay) && rawDisplay > 0 ? rawDisplay : rawNumber;
-        const fallbackTitle = \`Episode \${display}\`;
+        const fallbackTitle = `Episode ${display}`;
         return {
           number: rawNumber,
           display,
@@ -125,7 +125,7 @@ export default function EpisodeListing({
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) return list;
-    return list.filter((ep) => \`episode \${ep.display} \${ep.title} \${ep.overview}\`.toLowerCase().includes(needle));
+    return list.filter((ep) => `episode ${ep.display} ${ep.title} ${ep.overview}`.toLowerCase().includes(needle));
   }, [list, query]);
 
   const segments = Math.min(10, Math.max(1, total));
@@ -157,7 +157,7 @@ export default function EpisodeListing({
   }, [currentEpisode, season, query, loading]);
 
   return (
-    <section aria-label="Episode listing" className={\`font-mono \${className}\`}>
+    <section aria-label="Episode listing" className={`font-mono ${className}`}>
       {/* ---------- 1. Info card ---------- */}
       <div className="space-y-2 rounded-[16px] border border-white/10 bg-card p-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -243,7 +243,7 @@ export default function EpisodeListing({
               const sample = sampleNumber ? list[sampleNumber - 1] : null;
               return (
                 <div key={index} className="group/seg relative flex-1">
-                  <span className={\`block h-2 w-full rounded-full transition-colors \${index < watchedSegments ? "bg-primary" : "bg-white/10"}\`} />
+                  <span className={`block h-2 w-full rounded-full transition-colors ${index < watchedSegments ? "bg-primary" : "bg-white/10"}`} />
                   {sample && (
                     <div className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-[10px] bg-foreground px-3 py-2 text-left opacity-0 shadow-xl transition-all duration-150 group-hover/seg:translate-y-0 group-hover/seg:opacity-100">
                       <div className="text-xs font-bold text-background">EP {sample.display}</div>
@@ -261,26 +261,26 @@ export default function EpisodeListing({
             type="button"
             disabled={!previous}
             onClick={() => previous && onSelectEpisode?.(previous.number)}
-            className={\`flex min-w-0 items-center gap-2 rounded-[12px] border p-2.5 text-left transition-colors \${previous ? "border-white/10 bg-white/[0.05] hover:bg-white/[0.08]" : "cursor-not-allowed border-white/[0.06] bg-white/[0.02] opacity-60"}\`}
+            className={`flex min-w-0 items-center gap-2 rounded-[12px] border p-2.5 text-left transition-colors ${previous ? "border-white/10 bg-white/[0.05] hover:bg-white/[0.08]" : "cursor-not-allowed border-white/[0.06] bg-white/[0.02] opacity-60"}`}
           >
-            <ChevronLeft size={16} className={\`shrink-0 text-foreground/45 \${previous ? "transition-transform group-hover:-translate-x-0.5" : ""}\`} aria-hidden="true" />
+            <ChevronLeft size={16} className={`shrink-0 text-foreground/45 ${previous ? "transition-transform group-hover:-translate-x-0.5" : ""}`} aria-hidden="true" />
             <span className="min-w-0">
               <span className="block text-[10px] uppercase tracking-widest text-foreground/45">Previous</span>
-              <span className={\`block truncate text-sm \${previous ? "font-bold text-foreground" : "text-foreground/45"}\`}>{previous ? previous.title : "–"}</span>
+              <span className={`block truncate text-sm ${previous ? "font-bold text-foreground" : "text-foreground/45"}`}>{previous ? previous.title : "–"}</span>
             </span>
           </button>
           <button
             type="button"
             disabled={!next}
             onClick={() => next && onSelectEpisode?.(next.number)}
-            className={\`flex min-w-0 items-center gap-2 rounded-[12px] border p-2.5 text-left transition-colors \${next ? "border-white/10 bg-white/[0.05] hover:bg-white/[0.08]" : "cursor-not-allowed border-white/[0.06] bg-white/[0.02] opacity-60"}\`}
+            className={`flex min-w-0 items-center gap-2 rounded-[12px] border p-2.5 text-left transition-colors ${next ? "border-white/10 bg-white/[0.05] hover:bg-white/[0.08]" : "cursor-not-allowed border-white/[0.06] bg-white/[0.02] opacity-60"}`}
           >
             <span className="min-w-0 flex-1">
               <span className="block text-[10px] uppercase tracking-widest text-foreground/45">Next</span>
-              <span className={\`block truncate text-sm \${next ? "font-bold text-foreground" : "text-foreground/45"}\`}>{next ? next.title : "–"}</span>
+              <span className={`block truncate text-sm ${next ? "font-bold text-foreground" : "text-foreground/45"}`}>{next ? next.title : "–"}</span>
             </span>
             {next?.thumbnail && <img src={next.thumbnail} alt="" loading="lazy" className="h-9 w-12 shrink-0 rounded-md object-cover" />}
-            <ChevronRight size={16} className={\`shrink-0 text-foreground/45 \${next ? "transition-transform group-hover:translate-x-0.5" : ""}\`} aria-hidden="true" />
+            <ChevronRight size={16} className={`shrink-0 text-foreground/45 ${next ? "transition-transform group-hover:translate-x-0.5" : ""}`} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -315,7 +315,7 @@ export default function EpisodeListing({
             {filtered.map((ep) => {
               const active = Boolean(current) && ep.number === current.number;
               const thumb = ep.thumbnail || poster;
-              const showTitle = ep.title.toLowerCase() !== \`episode \${ep.display}\`.toLowerCase();
+              const showTitle = ep.title.toLowerCase() !== `episode ${ep.display}`.toLowerCase();
               return (
                 <button
                   key={ep.number}
@@ -325,7 +325,7 @@ export default function EpisodeListing({
                   onClick={() => {
                     if (!active) onSelectEpisode?.(ep.number);
                   }}
-                  className={\`group relative block w-full overflow-hidden rounded-[12px] border text-left transition-all \${active ? "border-white/30 ring-1 ring-white/10" : "border-white/10 hover:border-white/25"}\`}
+                  className={`group relative block w-full overflow-hidden rounded-[12px] border text-left transition-all ${active ? "border-white/30 ring-1 ring-white/10" : "border-white/10 hover:border-white/25"}`}
                 >
                   <span className="relative block aspect-video w-full">
                     {thumb ? (
@@ -337,7 +337,7 @@ export default function EpisodeListing({
                     <span className="relative flex h-full items-start justify-between gap-2 p-3.5">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-bold text-foreground">
-                          Episode {ep.display}{showTitle ? \` - \${ep.title}\` : ""}
+                          Episode {ep.display}{showTitle ? ` - ${ep.title}` : ""}
                         </span>
                         <span className="mt-1 block truncate text-xs text-foreground/50">
                           Episode {ep.display} · <span className="text-foreground">{languageLabel}</span>
