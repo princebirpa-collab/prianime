@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
-  Star, Heart, Bookmark, Loader2, Tv, Clock, CalendarDays, Building2, ExternalLink, Sparkles,
+  Star, Heart, Bookmark, Loader2, ExternalLink, Sparkles,
 } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import AnimeRow from "@/components/anime/AnimeRow";
