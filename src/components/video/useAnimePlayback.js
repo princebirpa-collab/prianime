@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { getProfile } from "@/lib/profile";
-import { listProgress, saveProgress, recordAnimeView } from "@/lib/library";\nimport { getWatchProgress } from "@/lib/supabaseSync";
+import { listProgress, saveProgress, recordAnimeView } from "@/lib/library";
+import { getWatchProgress } from "@/lib/supabaseSync";
 import { communityRequest } from "@/lib/communityApi";
 import { buildVidstuckUrl } from "@/components/video/vidstuckUrls";
 
