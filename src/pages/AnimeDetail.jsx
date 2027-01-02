@@ -198,7 +198,12 @@ export default function AnimeDetail() {
   const favorited = favorites.isSaved(item.id);
 
   return (
-    <article className="pb-16">
+    <article className="pri-anime-detail min-h-screen bg-[#050505] pb-16 text-[#f4f4f4]"><nav aria-label="Anime detail sections" className="sticky top-0 z-30 mx-auto flex max-w-[1500px] gap-8 overflow-x-auto border-b border-white/10 bg-[#050505]/95 px-5 backdrop-blur sm:px-8 lg:px-12">
+        <a href="#overview" className="shrink-0 py-4 text-[10px] font-bold uppercase tracking-[.2em] text-white/65 hover:text-white">Overview</a>
+        <a href="#episodes" className="shrink-0 py-4 text-[10px] font-bold uppercase tracking-[.2em] text-white/65 hover:text-white">Episodes</a>
+        <a href="#more-like-this" className="shrink-0 py-4 text-[10px] font-bold uppercase tracking-[.2em] text-white/65 hover:text-white">More Like This</a>
+      </nav>
+      
       <div className="relative">
         <div className="absolute inset-0 -z-10 h-[420px] overflow-hidden">
           <Image src={item.banner || item.cover} alt="" className="h-full w-full object-cover opacity-40" />
@@ -275,7 +280,7 @@ export default function AnimeDetail() {
                   }`}
                 >
                   <Bookmark className={`h-4 w-4 ${savedHere ? "fill-primary" : ""}`} aria-hidden="true" />
-                  {savedHere ? "In watchlist" : "Watchlist"}
+                  {savedHere ? "In Plan to Watch" : "Plan to Watch"}
                 </button>
                 <button
                   type="button"
@@ -296,7 +301,7 @@ export default function AnimeDetail() {
                   {reference.imdbUrl && <a className="mt-3 inline-flex text-xs text-primary hover:underline" href={reference.imdbUrl} target="_blank" rel="noopener noreferrer">Find this title on IMDb <ExternalLink className="ml-1 h-3 w-3" /></a>}
                 </div>
               )}
-              <div className="mt-7 grid gap-6 sm:grid-cols-2">
+              <div id="overview" className="mt-7 grid scroll-mt-20 gap-6 sm:grid-cols-2">
                 <div>
                   <h2 className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">Synopsis</h2>
                   <p className="mt-2 text-[15px] leading-relaxed text-foreground/85">
@@ -419,7 +424,7 @@ export default function AnimeDetail() {
       </div>
 
       {episodeData.loading || episodeData.episodes.length > 0 || episodeData.error ? (
-        <section className="mx-auto w-full max-w-[1600px] px-4 pt-12 sm:px-6 lg:px-10">
+        <section id="episodes" className="mx-auto w-full max-w-[1600px] scroll-mt-20 px-4 pt-12 sm:px-6 lg:px-10">
           <EpisodeListing
             title={item.display}
             season={episodeSeason}
@@ -468,7 +473,7 @@ export default function AnimeDetail() {
         </section>
       )}
 
-      <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10">
+      <div id="more-like-this" className="mx-auto w-full max-w-[1600px] scroll-mt-20 px-4 sm:px-6 lg:px-10">
         <AnimeRow title="If you liked this" subtitle="AniList recommendations" items={item.recommendations || []} viewAll={null} />
         {item.relations?.length > 0 && (
           <AnimeRow title="Same universe" subtitle="Sequels, prequels and spin-offs" items={item.relations} viewAll={null} />
