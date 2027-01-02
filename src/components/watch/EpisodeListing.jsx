@@ -24,7 +24,7 @@ function countdown(ms) {
   const hours = Math.floor((total % 86400) / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   const seconds = total % 60;
-  return \`\${days}d \${hours}h \${minutes}m \${seconds}s\`;
+  return `${days}d ${hours}h ${minutes}m ${seconds}s`;
 }
 
 function airDateLabel(ms) {
