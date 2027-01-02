@@ -10,7 +10,6 @@ import EpisodeListing from "@/components/watch/EpisodeListing";
 import EmptyState from "@/components/common/EmptyState";
 import { useAnimeDetail } from "@/hooks/useAnime";
 import { useWatchlist } from "@/hooks/useWatchlist";
-import { recordAnimeView } from "@/lib/library";
 import { fetchMalRating } from "@/lib/animeApi";
 import { seasonLabel } from "@/lib/format";
 import AnimeComments from "@/components/supabase/AnimeComments";
@@ -36,7 +35,6 @@ export default function AnimeDetail() {
 
   useEffect(() => {
     if (!item) return;
-    recordAnimeView(item);
     let alive = true;
     setMalChecked(false);
     setReference(null);
