@@ -9,6 +9,15 @@ export const AuthProvider = ({ children }) => {
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [authChecked, setAuthChecked] = useState(false);
 
+  const syncAccountLibrary = useCallback(async () => {
+    try {
+      const { syncWatchHistory } = await import('@/lib/watchHistorySync');
+      await syncWatchHistory({ push: true, pull: true });
+    } catch (error) {
+      console.warn('Supabase library sync will retry on the next playback or refresh:', error);
+    }
+  }, []);
+
   const checkUserAuth = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) {
       setUser(null);
@@ -24,12 +33,13 @@ export const AuthProvider = ({ children }) => {
       const nextUser = data?.user ?? null;
       setUser(nextUser);
       setIsAuthenticated(Boolean(nextUser));
+      if (nextUser) void syncAccountLibrary();
       return nextUser;
     } finally {
       setIsLoadingAuth(false);
       setAuthChecked(true);
     }
-  }, []);
+  }, [syncAccountLibrary]);
 
   const checkAppState = useCallback(async () => {
     await checkUserAuth();
@@ -54,6 +64,7 @@ export const AuthProvider = ({ children }) => {
       setIsAuthenticated(Boolean(nextUser));
       setIsLoadingAuth(false);
       setAuthChecked(true);
+      if (nextUser) void syncAccountLibrary();
     }).catch((error) => {
       if (!active) return;
       console.error('Supabase session check failed:', error);
@@ -68,13 +79,14 @@ export const AuthProvider = ({ children }) => {
       setIsAuthenticated(Boolean(nextUser));
       setIsLoadingAuth(false);
       setAuthChecked(true);
+      if (nextUser) void syncAccountLibrary();
     });
 
     return () => {
       active = false;
       data.subscription.unsubscribe();
     };
-  }, []);
+  }, [syncAccountLibrary]);
 
   const logout = async (shouldRedirect = false) => {
     if (!supabase) return;
